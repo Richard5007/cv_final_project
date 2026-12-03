@@ -7,9 +7,9 @@
 
 | Stage | 任務 | 最終選定模型 | 核心指標 | 參數量 / 模型大小 |
 | :--- | :--- | :--- | :--- | :---: |
-| **Stage 1** | From-Scratch CNN 分類 | `SteelDefectCNN_E4` (BN + DataAug) | Clean Macro F1 = `1.0000` / Mild-Shift = `1.0000` | 421,574 / 1.62 MB |
-| **Stage 2** | Transfer Learning + Robustness | `MobileNetV3-Large` (Full Fine-tuning, `E6`) | Clean F1 = `1.0000` / Local Robust F1 = `0.9938` | 4,209,718 / 16.26 MB |
-| **Stage 3** | Object Detection 定位 | `Faster R-CNN ResNet50-FPN-v2` | Slide-31 VOC mAP@0.5 = `0.7866` (`c=0.01`) | 43,275,906 / 165.47 MB |
+| **Stage 1** | From-Scratch CNN 分類 | `SteelDefectCNN_E4` (BN + DataAug) | Clean Macro F1 = `1.0000` / Mild-Shift = `1.0000` | 421,990 / 1.62 MB |
+| **Stage 2** | Transfer Learning + Robustness | `MobileNetV3-Large` (Full Fine-tuning, `E6`) | Clean F1 = `1.0000` / Local Robust F1 = `0.9938` | 4,209,718 / 16.24 MB |
+| **Stage 3** | Object Detection 定位 | `Faster R-CNN ResNet50-FPN-v2` | Slide-31 VOC mAP@0.5 = `0.7866` (`c=0.01`) | 43,281,778 / 165.47 MB |
 
 > 註：Stage 3 另與 `YOLO11s`（mAP@0.5 = `0.7413`, 9.4M / 18.3 MB）及 `YOLO11m`（mAP@0.5 = `0.7603`, 20.1M / 38.7 MB）進行同切分比較；依產線資源需求，輕量工位可選用 `YOLO11m`，高精度精檢則選用 `Faster R-CNN R50-FPN-v2`。
 

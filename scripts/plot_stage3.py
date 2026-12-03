@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from PIL import Image
 
-plt.rcParams["font.sans-serif"] = ["Microsoft JhengHei", "DejaVu Sans", "Arial"]
+plt.rcParams["font.sans-serif"] = ["PingFang TC", "Heiti TC", "Microsoft JhengHei", "DejaVu Sans", "Arial"]
 plt.rcParams["axes.unicode_minus"] = False
 
 CLASS_ORDER = [
@@ -251,7 +251,7 @@ def main() -> None:
             elif case["type"] == "false_negative":
                 detail = f"FN {case['gt_class']} ({case['gt_area']:.0f}px2)"
             else:
-                detail = f"PoorLoc {case['class']} ({case['confidence']:.2f}), IoU={case['iou']:.3f}"
+                detail = f"PoorLoc {case['class']} ({case['confidence']:.2f}), IoU={case['iou']:.4f}"
             draw_boxes_on_ax(ax_gt, im, gts, is_gt=True, title=f"[{ctype}] {img_id} GT")
             draw_boxes_on_ax(ax_pr, im, prs, is_gt=False, title=f"{img_id} | {detail}")
         if n_pairs % 2 == 1:

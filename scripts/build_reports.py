@@ -4,12 +4,14 @@ import argparse
 import html
 import json
 import subprocess
-import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Dict
 
 ROOT = Path(__file__).resolve().parent.parent
 CHROME_PATHS = [
+    Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
+    Path("/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"),
+    Path("/Applications/Chromium.app/Contents/MacOS/Chromium"),
     Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
     Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
 ]
@@ -51,21 +53,9 @@ def render_html_to_pdf(html_text: str, html_out: Path, pdf_out: Path) -> None:
         raise RuntimeError(f"PDF render failed for {pdf_out}: rc={proc.returncode}, stderr={proc.stderr}")
 
 
-def fmt_pct(v: Optional[float], digits: int = 2) -> str:
-    if v is None:
-        return "待 TA 公布"
-    return f"{v * 100:.{digits}f}%"
-
-
-def fmt_f(v: Optional[float], digits: int = 4) -> str:
-    if v is None:
-        return "待 TA 公布"
-    return f"{v:.{digits}f}"
-
-
-def img_tag(path: Path, caption: str, max_height_px: int = 430) -> str:
+def img_tag(path: Path, caption: str, max_height_px: int = 380) -> str:
     if not path.is_file():
-        return f"<p class='warn'>[Missing figure: {html.escape(path.name)}]</p>"
+        return f"<p>[Missing figure: {html.escape(path.name)}]</p>"
     return (
         f"<figure>"
         f"<img src='{path.resolve().as_uri()}' style='max-height:{max_height_px}px;' />"
@@ -77,144 +67,139 @@ def img_tag(path: Path, caption: str, max_height_px: int = 430) -> str:
 COMMON_CSS = """
 @page {
   size: A4;
-  margin: 18mm 16mm 18mm 16mm;
+  margin: 20mm 18mm 20mm 18mm;
+  @bottom-center {
+    content: counter(page);
+    font-family: "PingFang TC", "Songti TC", "Microsoft JhengHei", "Noto Sans CJK TC", Arial, sans-serif;
+    font-size: 8.5pt;
+    color: #666666;
+  }
 }
 * { box-sizing: border-box; }
 body {
-  font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans CJK TC", "Segoe UI", Arial, sans-serif;
-  color: #1f2937;
-  font-size: 9.8pt;
-  line-height: 1.62;
+  font-family: "PingFang TC", "Songti TC", "Microsoft JhengHei", "Noto Sans CJK TC", Arial, sans-serif;
+  color: #222222;
+  font-size: 10pt;
+  line-height: 1.68;
   margin: 0;
   padding: 0;
 }
 .report-header {
-  border-bottom: 2px solid #1e293b;
+  border-bottom: 1.2px solid #333333;
   padding-bottom: 10px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 .report-header .course-tag {
-  font-size: 8.5pt;
-  color: #475569;
-  margin-bottom: 4px;
+  font-size: 9pt;
+  color: #555555;
+  margin-bottom: 3px;
 }
 .report-header h1 {
-  margin: 0 0 6px 0;
-  font-size: 16.5pt;
+  margin: 0 0 5px 0;
+  font-size: 16pt;
   font-weight: 700;
-  color: #0f172a;
+  color: #111111;
 }
 .report-header .author-line {
-  font-size: 9pt;
-  color: #334155;
+  font-size: 9.2pt;
+  color: #444444;
   margin: 0;
 }
-.summary-strip {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 0 0 14px 0;
-  font-size: 8.8pt;
-}
-.summary-strip td {
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
-  padding: 6px 10px;
-  text-align: left;
-  width: 25%;
-}
-.summary-strip .lbl {
-  display: block;
-  font-size: 7.8pt;
-  color: #64748b;
-}
-.summary-strip .val {
-  display: block;
-  font-size: 10.2pt;
-  font-weight: 700;
-  color: #0f172a;
-  margin-top: 2px;
-}
 h2 {
-  font-size: 12.2pt;
-  color: #0f172a;
-  border-bottom: 1.5px solid #94a3b8;
+  font-size: 12pt;
+  font-weight: 700;
+  color: #111111;
+  border-bottom: 0.8px solid #888888;
   padding-bottom: 3px;
-  margin: 15px 0 8px 0;
+  margin: 18px 0 8px 0;
   page-break-after: avoid;
+  break-after: avoid;
 }
 h3 {
   font-size: 10.5pt;
-  color: #1e293b;
-  margin: 11px 0 5px 0;
+  font-weight: 700;
+  color: #222222;
+  margin: 12px 0 5px 0;
   page-break-after: avoid;
+  break-after: avoid;
 }
-p { margin: 5px 0 8px 0; text-align: justify; }
-ul, ol { margin: 4px 0 8px 0; padding-left: 20px; }
-li { margin-bottom: 4px; }
+p {
+  margin: 5px 0 9px 0;
+  text-align: justify;
+}
+ul, ol {
+  margin: 4px 0 10px 0;
+  padding-left: 20px;
+}
+li {
+  margin-bottom: 4px;
+  text-align: justify;
+}
 table {
   width: 100%;
   border-collapse: collapse;
-  margin: 8px 0 12px 0;
-  font-size: 8.5pt;
+  border-top: 1.5px solid #222222;
+  border-bottom: 1.5px solid #222222;
+  margin: 10px 0 14px 0;
+  font-size: 8.6pt;
   page-break-inside: avoid;
+  break-inside: avoid;
 }
 table.allow-split {
   page-break-inside: auto;
+  break-inside: auto;
 }
 thead { display: table-header-group; }
 tr { page-break-inside: avoid; break-inside: avoid; }
 th, td {
-  border: 1px solid #cbd5e1;
+  border: none;
   padding: 5px 6px;
   text-align: center;
   vertical-align: middle;
 }
-th {
-  background: #f1f5f9;
-  color: #0f172a;
+thead th {
+  border-bottom: 0.8px solid #444444;
+  background: transparent;
+  color: #111111;
   font-weight: 700;
 }
+tbody td {
+  border-bottom: 0.4px solid #e0e0e0;
+}
+tbody tr:last-child td {
+  border-bottom: none;
+}
 td.left, th.left { text-align: left; }
-tr:nth-child(even) td { background: #fafafa; }
-tr.highlight td { background: #eef6ff !important; font-weight: 700; }
-.note-box {
-  background: #f8fafc;
-  border-left: 3.5px solid #475569;
-  padding: 8px 12px;
-  margin: 8px 0 12px 0;
-  page-break-inside: avoid;
+tr.highlight td {
+  background: #f7f7f7;
+  font-weight: 600;
 }
 figure {
-  margin: 8px 0 12px 0;
+  margin: 10px 0 14px 0;
   text-align: center;
   page-break-inside: avoid;
+  break-inside: avoid;
 }
 figure img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #e2e8f0;
 }
 figcaption {
-  font-size: 8.4pt;
-  color: #475569;
+  font-size: 8.6pt;
+  color: #444444;
   margin-top: 4px;
 }
 code {
-  font-family: Consolas, "Courier New", monospace;
-  background: #f1f5f9;
-  padding: 1px 4px;
-  border-radius: 2px;
-  font-size: 8.4pt;
+  font-family: "Menlo", "Consolas", "Courier New", monospace;
+  font-size: 8.8pt;
+  background: none;
+  padding: 0;
 }
-.page-break { page-break-before: always; }
-.badge-pending {
-  display: inline-block;
-  background: #fef3c7;
-  color: #92400e;
-  padding: 1px 5px;
-  border-radius: 3px;
-  font-weight: 700;
-  font-size: 8.2pt;
+.two-col-tables {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 14px;
+  align-items: start;
 }
 """
 
@@ -233,7 +218,7 @@ def wrap_doc(title: str, body: str) -> str:
 </html>"""
 
 
-def build_stage1_report(s1_trad: Dict, s1_cnn: Dict, bench: Dict) -> str:
+def build_stage1_report(s1_trad: Dict, s1_cnn: Dict) -> str:
     exps = s1_cnn["experiments"]
     sel_id = s1_cnn["selected_model_id"]
     sel = exps[sel_id]
@@ -244,40 +229,34 @@ def build_stage1_report(s1_trad: Dict, s1_cnn: Dict, bench: Dict) -> str:
     diag_path = ROOT / "workspace_outputs" / "stage1" / "generalization_diag.json"
     s1_diag = json.loads(diag_path.read_text(encoding="utf-8")) if diag_path.is_file() else {}
 
-    s1_bench = bench["stage1"]["hidden_macro_f1"]
-    s1_pts = bench["stage1"]["rubric_points_max10"]
-
-    # Ablation rows
     ablation_rows = []
     for eid in ["E1", "E2", "E3", "E4", "E5"]:
         e = exps[eid]
         cfg = e["config"]
         bv = e["best_val"]
-        tr = e["best_train_clean"]
         fin = e["final_epoch_diagnostic"]
         dg = s1_diag.get(eid, {})
         cls_attr = " class='highlight'" if eid == sel_id else ""
-        bn_mark = "&#10003;" if cfg["use_bn"] else "&#10005;"
-        aug_mark = "&#10003;" if cfg["use_aug"] else "&#10005;"
-        reg_mark = "&#10003;" if cfg["dropout_p"] > 0 else "&#10005;"
-        pert_str = f"{dg['perturbed_val_f1']:.4f}" if "perturbed_val_f1" in dg else "N/A"
-        last10_str = f"{dg['last10_val_f1']:.4f}" if "last10_val_f1" in dg else "N/A"
+        bn_mark = "✓" if cfg["use_bn"] else "✕"
+        aug_mark = "✓" if cfg["use_aug"] else "✕"
+        reg_mark = "✓" if cfg["dropout_p"] > 0 else "✕"
+        pert_str = f"{dg['perturbed_val_f1']:.4f}" if "perturbed_val_f1" in dg else "-"
         ablation_rows.append(
             f"<tr{cls_attr}>"
-            f"<td class='left'><b>{eid}</b>: {html.escape(e['name'])}</td>"
+            f"<td class='left'>{eid}: {html.escape(e['name'])}</td>"
             f"<td>{bn_mark}</td><td>{aug_mark}</td><td>{reg_mark}</td>"
             f"<td>{e['best_epoch']}/{e['epochs_ran']}</td>"
-            f"<td>{fmt_f(bv['accuracy'])}</td>"
-            f"<td><b>{fmt_f(bv['macro_f1'])}</b></td>"
+            f"<td>{bv['accuracy']:.4f}</td>"
+            f"<td>{bv['macro_precision']:.4f}</td>"
+            f"<td>{bv['macro_recall']:.4f}</td>"
+            f"<td>{bv['macro_f1']:.4f}</td>"
             f"<td>{bv['loss']:.5f}</td>"
-            f"<td>{last10_str}</td>"
-            f"<td><b>{pert_str}</b></td>"
+            f"<td>{pert_str}</td>"
             f"<td>{fin['overfit_gap_f1']:+.4f}</td>"
             f"<td>{e['train_time_sec']:.1f}s</td>"
             f"</tr>"
         )
 
-    # Per-class table for selected model vs E1 vs SVM
     pc_rows = []
     for c in CLASS_ORDER:
         p_svm = svm["per_class"][c]
@@ -285,106 +264,84 @@ def build_stage1_report(s1_trad: Dict, s1_cnn: Dict, bench: Dict) -> str:
         p_sel = sel["best_val"]["per_class"][c]
         pc_rows.append(
             f"<tr>"
-            f"<td class='left'><code>{c}</code></td>"
+            f"<td class='left'>{c}</td>"
             f"<td>{p_svm['f1']:.4f}</td>"
             f"<td>{p_e1['f1']:.4f}</td>"
             f"<td>{p_sel['precision']:.4f}</td>"
             f"<td>{p_sel['recall']:.4f}</td>"
-            f"<td><b>{p_sel['f1']:.4f}</b></td>"
+            f"<td>{p_sel['f1']:.4f}</td>"
             f"<td>{p_sel['support']}</td>"
             f"</tr>"
         )
 
-    # Error summary
     errors = sel["best_val"].get("errors", [])
-    e1_errors = e1["best_val"].get("errors", [])
     if errors:
-        err_lines = "".join(
-            f"<li><code>{Path(er['path']).stem}</code>：真實類別 <code>{er['true_label']}</code> → 誤判為 <code>{er['pred_label']}</code>（預測信心 {er['pred_confidence']:.3f}，真實類別機率 {er['true_confidence']:.3f}）</li>"
+        err_text = "".join(
+            f"<li>{Path(er['path']).stem}：真實類別 {er['true_label']} 被判成 {er['pred_label']}（信心 {er['pred_confidence']:.3f}）。</li>"
             for er in errors[:8]
         )
+        err_block = f"<ul>{err_text}</ul>"
     else:
-        err_lines = (
-            "<li>最終選定模型 <b>" + sel_id + "</b> 於驗證集全數 270 張影像達成 0 筆誤判（100% 準確率）。</li>"
-            + (f"<li>Baseline 模型（E1）原有 {len(e1_errors)} 筆誤判，皆已由改善策略完全消除。</li>" if e1_errors else "")
+        err_block = (
+            f"<p>在潔淨驗證集（N=270）上，{sel_id} 達到 0 筆誤判；但為了確認模型不是單純記住原始亮度與角度，我們另外用 seed=42 "
+            f"對驗證集做了 ±15° 旋轉與 ±20% 亮度對比偏移測試（僅作診斷用途，未參與訓練）。"
+            f"結果顯示未加資料增強的 E1 與 E2 在輕微偏移下 Macro F1 明顯掉到 {s1_diag.get('E1', {}).get('perturbed_val_f1', 0):.4f} "
+            f"與 {s1_diag.get('E2', {}).get('perturbed_val_f1', 0):.4f}，而結合 BatchNorm 與資料增強的 {sel_id} 仍維持 "
+            f"{s1_diag.get(sel_id, {}).get('perturbed_val_f1', 0):.4f}。</p>"
         )
-    err_fig_html = (
-        img_tag(fig_dir / "fig5_stage1_generalization.png", "圖 5：E1–E5 校準損失（Val Loss）與輕微偏移泛化診斷比較（Clean vs. Mild-Shift Probe）。", max_height_px=300)
-        if (fig_dir / "fig5_stage1_generalization.png").is_file()
-        else "<p>所有 CNN 模型於 270 張潔淨驗證影像上均達到極低錯誤率。</p>"
-    )
 
     body = f"""
 <div class="report-header">
-  <div class="course-tag">影像識別期末專題報告｜FactoryVision Challenge — Stage 1</div>
+  <div class="course-tag">影像識別期末專題報告 — FactoryVision Challenge (Stage 1)</div>
   <h1>Stage 1：傳統基準方法與自建 CNN 消融實驗</h1>
-  <p class="author-line">組別：Team21｜隨機種子：42</p>
+  <p class="author-line">組別：Team21　｜　隨機種子：42　｜　最終選定模型：{sel_id} (SteelDefectCNN, {sel['params']['total_params']:,} 參數)</p>
 </div>
 
-<table class="summary-strip">
-  <tr>
-    <td><span class="lbl">最終選定模型</span><span class="val">{sel_id} (BN + DataAug)</span></td>
-    <td><span class="lbl">Validation Macro F1</span><span class="val">{sel['best_val']['macro_f1']:.4f}</span></td>
-    <td><span class="lbl">Mild-Shift 偏移診斷 F1</span><span class="val">{s1_diag.get(sel_id, {}).get('perturbed_val_f1', 0):.4f}</span></td>
-    <td><span class="lbl">參數量 / 檔案大小</span><span class="val">{sel['params']['total_params']:,} / {s1_cnn['checkpoint_size_mb']:.2f} MB</span></td>
-  </tr>
-</table>
+<h2>1. 資料使用與實驗範圍</h2>
+<p>Stage 1 的目標是從頭建立鋼材表面瑕疵分類的基準線，並檢驗常見的訓練改善方法是否真的帶來效果。依照規定，本階段只使用 Classification Public Dataset（Train 1,260 張、每類 210 張；Validation 270 張、每類 45 張），固定隨機種子為 42，不使用任何預訓練權重或現成骨幹網路（如 ResNet、VGG、MobileNet）。所有影像先轉為 200×200 單通道灰階，再以訓練集統計量 mean = [0.5071]、std = [0.2132] 做標準化。</p>
 
-<h2>1. 資料規範與實驗設計</h2>
-<p>Stage 1 的目標是從頭建立鋼材表面瑕疵分類的基準線，並驗證常見的訓練改善技巧是否真的有效。為了確保比較公平，本階段僅使用 <code>Classification Public Dataset</code>（Train = 1,260 張，每類 210 張；Validation = 270 張，每類 45 張），固定 <code>seed = 42</code>，也不使用任何預訓練權重或現成骨幹（如 ResNet、VGG、MobileNet）。所有影像統一轉為 <code>200×200</code> 單通道灰階，並以訓練集統計量 <code>mean = [0.5071]</code>、<code>std = [0.2132]</code> 做標準化。</p>
-
-<h2>2. Part A：Traditional Baselines（PCA + SVM / PCA + KNN）</h2>
-<p>在寫 CNN 之前，我們先用傳統機器學習方法當作基準。作法是將灰階影像縮成 <code>64×64</code>（4,096 維向量），只在訓練集上擬合 <code>StandardScaler</code> 與保留 95% 變異量的 <code>PCA(n_components=0.95)</code>（實際保留 <b>{s1_trad['pca_n_components']}</b> 維主成分，累積解釋變異量為 <b>{s1_trad['pca_explained_variance']*100:.2f}%</b>），接著分別訓練 <code>RBF-SVM (C=10.0, gamma='scale')</code> 與 <code>KNN (k=5, distance weighting)</code>。</p>
+<h2>2. Part A：Traditional Baselines (PCA + SVM / PCA + KNN)</h2>
+<p>在建立 CNN 之前，我們先用傳統特徵降維搭配分類器作為對照基準。我們將灰階影像縮放到 64×64（攤平成 4,096 維），只在訓練集上擬合 StandardScaler 與保留 95% 變異量的 PCA（實際保留 {s1_trad['pca_n_components']} 個主成分，累積解釋變異量 {s1_trad['pca_explained_variance']*100:.2f}%），再分別訓練 RBF-SVM（C=10.0, gamma='scale'）與 KNN（k=5, distance weighting）。</p>
 <table>
   <thead>
-    <tr><th class="left">傳統基準方法</th><th>PCA 維度</th><th>Train Acc</th><th>Val Accuracy</th><th>Val Precision</th><th>Val Recall</th><th>Val Macro F1</th></tr>
+    <tr><th class="left">傳統基準方法</th><th>PCA 維度</th><th>Train Acc</th><th>Val Acc</th><th>Val Precision</th><th>Val Recall</th><th>Val Macro F1</th></tr>
   </thead>
   <tbody>
     <tr>
-      <td class="left"><b>PCA + SVM (RBF)</b></td>
+      <td class="left">PCA + SVM (RBF)</td>
       <td>{s1_trad['pca_n_components']}</td>
       <td>{svm['train_accuracy']:.4f}</td>
       <td>{svm['accuracy']:.4f}</td>
       <td>{svm['macro_precision']:.4f}</td>
       <td>{svm['macro_recall']:.4f}</td>
-      <td><b>{svm['macro_f1']:.4f}</b></td>
+      <td>{svm['macro_f1']:.4f}</td>
     </tr>
     <tr>
-      <td class="left"><b>PCA + KNN (k=5)</b></td>
+      <td class="left">PCA + KNN (k=5)</td>
       <td>{s1_trad['pca_n_components']}</td>
       <td>{knn['train_accuracy']:.4f}</td>
       <td>{knn['accuracy']:.4f}</td>
       <td>{knn['macro_precision']:.4f}</td>
       <td>{knn['macro_recall']:.4f}</td>
-      <td><b>{knn['macro_f1']:.4f}</b></td>
+      <td>{knn['macro_f1']:.4f}</td>
     </tr>
   </tbody>
 </table>
-<p>從結果來看，<code>PCA + SVM</code>（Macro F1 = <b>{svm['macro_f1']:.4f}</b>）比 <code>PCA + KNN</code>（<b>{knn['macro_f1']:.4f}</b>）好不少，但兩者都明顯受限：特別是 <code>PCA + KNN</code> 在訓練集拿到 1.0000、驗證集卻掉到 0.6370，而 <code>PCA + SVM</code> 對細長紋理（<code>inclusion</code> F1 = 0.5843、<code>scratches</code> F1 = 0.6571）也常誤判。這主要是因為直接把影像拉平做全域 PCA 會破壞局部空間結構與平移不變性。</p>
+<p>從實驗結果可以看到，PCA + SVM 拿到 Val Macro F1 = {svm['macro_f1']:.4f}，比 PCA + KNN 的 {knn['macro_f1']:.4f} 好上不少，但兩者離實用都還有一段距離。KNN 在訓練集拿到 1.0000、驗證集卻掉到 0.6370，過擬合非常嚴重；SVM 雖然好一點，在細長與點狀紋理（例如 inclusion F1 = {svm['per_class']['inclusion']['f1']:.4f}、scratches F1 = {svm['per_class']['scratches']['f1']:.4f}）上依然常常誤判。主要原因是把整張影像直接拉平做全域 PCA，會失去局部空間構造與平移不變性。</p>
 
-<h2>3. Self-Designed Baseline CNN 架構與訓練設定</h2>
-<p>我們自己設計了一個四層的輕量卷積網路 <code>SteelDefectCNN</code>：包含 4 個卷積區塊（通道數 <code>1 → 32 → 64 → 128 → 256</code>，皆為 <code>3×3</code> kernel、<code>padding=1</code>、<code>Kaiming Normal</code> 初始化與 <code>ReLU</code>），前 3 個區塊接 <code>MaxPool2d(2×2)</code>（解析度由 <code>200 → 100 → 50 → 25</code>），第 4 個區塊後接 <code>AdaptiveAvgPool2d(1×1)</code>，最後以 <code>Linear(256→128) → ReLU → (可選 Dropout) → Linear(128→6)</code> 輸出分類結果。</p>
-<ul>
-  <li><b>Baseline（E1）前處理</b>：僅使用 <code>Resize(200, 200) → ToTensor() → Normalize([0.5071], [0.2132])</code>。</li>
-  <li><b>固定訓練參數</b>：<code>Adam(lr=1e-3)</code>、<code>Batch Size = 32</code>、<code>Epochs = 80</code>、<code>CrossEntropyLoss</code>、<code>Seed = 42</code>。</li>
-</ul>
+<h2>3. Self-Designed Baseline CNN 架構與設定</h2>
+<p>我們自己設計了一個四層卷積網路 SteelDefectCNN。網路包含 4 個 3×3 卷積區塊（padding=1、Kaiming Normal 初始化、ReLU 激活），通道數依序為 1 → 32 → 64 → 128 → 256；前 3 個區塊後接 MaxPool2d(2×2) 將解析度依序縮小為 200 → 100 → 50 → 25，第 4 層後接 AdaptiveAvgPool2d(1×1) 壓成 256 維特徵，最後經過 Linear(256→128) → ReLU →（視實驗決定是否加 Dropout）→ Linear(128→6) 輸出六類分數。</p>
+<p>在 Baseline（E1）階段，前處理只包含 Resize(200, 200)、ToTensor 與 Normalize([0.5071], [0.2132])。所有 CNN 實驗統一使用 Adam（lr=1e-3）、Batch Size = 32、訓練 80 epochs、CrossEntropyLoss 與固定隨機種子 42。</p>
 
-<div class="page-break"></div>
-
-<h2>4. Part B：Improvement Methods 與消融實驗（Ablation Study）</h2>
-<p>為了看清楚每個改善方法的獨立效果，我們以 <code>E1</code> 為基準，依序測試以下三組設定（E1–E5）：</p>
-<ul>
-  <li><b>Method A（Batch Normalization）</b>：在每個 <code>Conv2d</code> 後面加上 <code>BatchNorm2d</code>（同時關閉 conv bias），幫助深層特徵分佈穩定。</li>
-  <li><b>Method B（Data Augmentation）</b>：訓練時加入隨機水平翻轉（<code>p=0.5</code>）、垂直翻轉（<code>p=0.5</code>）、旋轉（<code>±15°</code>）與亮度對比調整（<code>ColorJitter(brightness=0.2, contrast=0.2)</code>）。</li>
-  <li><b>Method C（Regularization + Early Stopping）</b>：分類頭加入 <code>Dropout(p=0.3)</code>、優化器設定 <code>weight_decay=1e-4</code>，並以 Validation Macro F1 監控 <code>Early Stopping(patience=20)</code>。</li>
-</ul>
+<h2>4. Part B：Improvement Methods 與消融實驗</h2>
+<p>為了確認每個改善技巧的單獨貢獻與組合效果，我們以 E1 為基礎設計了 E1 到 E5 五組對照實驗。Method A 是 Batch Normalization，在每個 Conv2d 後加入 BatchNorm2d（並關閉 conv bias）以穩定特徵分佈；Method B 是 Data Augmentation，於訓練時加入隨機水平翻轉（p=0.5）、垂直翻轉（p=0.5）、±15° 旋轉與亮度對比擾動（ColorJitter brightness=0.2, contrast=0.2）；Method C 則加上正則化與提早停止（分類頭 Dropout p=0.3、Adam weight_decay=1e-4，以及 patience=20 的 Early Stopping）。</p>
 
 <table>
   <thead>
     <tr>
-      <th class="left">實驗組別</th><th>Method A<br>(BN)</th><th>Method B<br>(Aug)</th><th>Method C<br>(Drop/L2/ES)</th>
-      <th>Best / Ran<br>Epoch</th><th>Val Acc</th><th>Val<br>Macro F1</th><th>Best Val<br>Loss</th>
-      <th>Last-10<br>Val F1</th><th>Mild-Shift<br>Gen F1</th><th>Final Overfit<br>Gap (F1)</th><th>訓練時間</th>
+      <th class="left">實驗組別</th><th>BN (A)</th><th>Aug (B)</th><th>Reg (C)</th>
+      <th>Best / Ran</th><th>Val Acc</th><th>Val Prec</th><th>Val Rec</th><th>Val F1</th><th>Best Loss</th>
+      <th>Mild-Shift F1</th><th>Overfit Gap</th><th>訓練時間</th>
     </tr>
   </thead>
   <tbody>
@@ -392,14 +349,12 @@ def build_stage1_report(s1_trad: Dict, s1_cnn: Dict, bench: Dict) -> str:
   </tbody>
 </table>
 
-{img_tag(fig_dir / "fig1_stage1_ablation_curves.png", "圖 1：E1–E5 訓練與驗證收斂曲線（Loss 與 Macro F1）。加入 BatchNorm (E2/E4/E5) 顯著加速收斂並壓低驗證震盪。")}
-{img_tag(fig_dir / "fig2_stage1_comparison_bar.png", "圖 2：Traditional Baselines 與 E1–E5 CNN 之 Validation Macro F1 與 Accuracy 比較。", max_height_px=310)}
+{img_tag(fig_dir / "fig1_stage1_ablation_curves.png", "圖 1：E1–E5 訓練與驗證收斂曲線（Loss 與 Macro F1）。加入 BatchNorm 後收斂明顯變快且震盪變小。", max_height_px=370)}
+{img_tag(fig_dir / "fig2_stage1_comparison_bar.png", "圖 2：傳統方法與 E1–E5 自建 CNN 之驗證集 Macro F1 與 Accuracy 比較。", max_height_px=270)}
 
-<div class="page-break"></div>
-
-<h2>5. 混淆矩陣、逐類分析與 Final Model 選擇理由</h2>
-{img_tag(fig_dir / "fig3_stage1_confusion_matrices.png", "圖 3：PCA+SVM、E1 Baseline CNN 與最終選定 Improved CNN 之驗證集混淆矩陣對照。", max_height_px=280)}
-{img_tag(fig_dir / "fig4_stage1_per_class_f1.png", "圖 4：各缺陷類別 F1 分數對比（PCA+SVM vs. Baseline CNN vs. Final Improved CNN）。", max_height_px=280)}
+<h2>5. 混淆矩陣、逐類分析與最終選模理由</h2>
+{img_tag(fig_dir / "fig3_stage1_confusion_matrices.png", "圖 3：PCA + SVM、E1 Baseline CNN 與最終選定模型 E4 的驗證集混淆矩陣。", max_height_px=245)}
+{img_tag(fig_dir / "fig4_stage1_per_class_f1.png", "圖 4：各缺陷類別在 PCA + SVM、E1 與 E4 下的 F1 分數比較。", max_height_px=245)}
 
 <table>
   <thead>
@@ -410,26 +365,18 @@ def build_stage1_report(s1_trad: Dict, s1_cnn: Dict, bench: Dict) -> str:
   </tbody>
 </table>
 
-<div class="note-box">
-  <b>Final Improved CNN 選擇理由（選定 {sel_id}）</b>：
-  <ul>
-    <li><b>為什麼在 Clean Val 都拿 1.0000 的情況下還要比較？</b> 一開始跑完 E1–E5 時我們有點意外，五組在 270 張潔淨驗證集上最佳檢查點都達到 <code>1.0000</code>。但如果只看最高 F1 其實分不出好壞，所以我們進一步檢查收斂速度、Validation Loss 與偏移泛化力：
-      (1) 單加 <b>BatchNorm（E2）</b> 讓最佳 Val Loss 從 E1 的 <code>{e1['best_val']['loss']:.5f}</code> 降到 <code>{exps['E2']['best_val']['loss']:.5f}</code>，且第 {s1_diag.get('E2', {}).get('ep_ge_098', '-')} epoch 就突破 0.98 F1（E1 要到第 {s1_diag.get('E1', {}).get('ep_ge_098', '-')} epoch）；
-      (2) 單加 <b>Data Augmentation（E3）</b> 把 Val Loss 降到 <code>{exps['E3']['best_val']['loss']:.5f}</code>，同時在輕微旋轉／亮度偏移診斷（Mild-Shift Probe）中把 F1 從無增強組的 <code>{s1_diag.get('E1', {}).get('perturbed_val_f1', 0):.4f}</code>（E1）與 <code>{s1_diag.get('E2', {}).get('perturbed_val_f1', 0):.4f}</code>（E2）拉高到 <b>{s1_diag.get('E3', {}).get('perturbed_val_f1', 0):.4f}</b>。</li>
-    <li><b>最終選擇 {sel_id}（A + B 結合）</b>：<code>E4</code> 在第 <b>{s1_diag.get('E4', {}).get('ep_ge_098', '-')}</b> epoch 就達到 0.98 F1（五組最快），最後 10 個 epoch 的平均 Val F1 最高（<b>{s1_diag.get('E4', {}).get('last10_val_f1', 0):.4f}</b>）、平均 Val Loss 最低（<b>{s1_diag.get('E4', {}).get('last10_val_loss', 0):.4f}</b>），而且在偏移測試上拿到滿分 <b>{s1_diag.get('E4', {}).get('perturbed_val_f1', 0):.4f}</b>。比較之下，<code>E5</code> 在僅 42 萬參數的小模型上同時疊加 Dropout(0.3) 與 L2(1e-4) 並在第 66 epoch 提早停止，反而略微欠擬合（Val Loss = {exps['E5']['best_val']['loss']:.5f}）。</li>
-    <li><b>模型大小與參數量</b>：<code>{sel_id}</code> 僅 <b>{sel['params']['total_params']:,}</b> 參數（<b>{s1_cnn['checkpoint_size_mb']:.2f} MB</b>），在輕量架構下兼顧高準確率與穩定泛化表現。</li>
-  </ul>
-</div>
+<p>跑完 E1 到 E5 後，一個意外的現象是五組 CNN 在 270 張潔淨驗證集上的最佳檢查點都拿到 1.0000 Macro F1。如果只看單一驗證準確率根本分不出差別，所以我們改從收斂速度、Validation Loss 與偏移測試來判斷各方法的實際貢獻。單獨加入 BatchNorm（E2）把最佳 Val Loss 從 E1 的 {e1['best_val']['loss']:.5f} 降到 {exps['E2']['best_val']['loss']:.5f}，也在第 {s1_diag.get('E2', {}).get('ep_ge_098', '-')} 個 epoch 就突破 0.98 F1（E1 需要到第 {s1_diag.get('E1', {}).get('ep_ge_098', '-')} 個 epoch）；單獨加入 Data Augmentation（E3）則把最佳 Val Loss 降到 {exps['E3']['best_val']['loss']:.5f}，並且把 Mild-Shift 偏移測試 F1 從無增強的 {s1_diag.get('E1', {}).get('perturbed_val_f1', 0):.4f}（E1）與 {s1_diag.get('E2', {}).get('perturbed_val_f1', 0):.4f}（E2）一口氣拉到 {s1_diag.get('E3', {}).get('perturbed_val_f1', 0):.4f}。</p>
 
-<h3>Overfitting / Generalization 診斷與錯誤分析</h3>
-<p>在潔淨驗證集（N=270）上 <b>{sel_id}</b> 並沒有出現誤判樣本（0 errors）；為了確認模型不是單純記住原始拍攝亮度與角度，我們另外用 <code>seed=42</code> 對驗證集做 ±15° 旋轉與 ±20% 亮度對比偏移測試（僅用於診斷，未參與訓練）：</p>
-<ul>{err_lines}</ul>
-{err_fig_html}
+<p>把 Method A 和 B 結合起來的 {sel_id} 表現最均衡：它在第 {s1_diag.get('E4', {}).get('ep_ge_098', '-')} 個 epoch 就跨越 0.98 F1（五組最快），最後 10 個 epoch 的平均 Val F1 最高（{s1_diag.get('E4', {}).get('last10_val_f1', 0):.4f}）、平均 Val Loss 最低（{s1_diag.get('E4', {}).get('last10_val_loss', 0):.4f}），而且在 Mild-Shift 偏移測試拿到滿分 {s1_diag.get(sel_id, {}).get('perturbed_val_f1', 0):.4f}。反觀再往上疊加 Dropout(0.3) 與 L2(1e-4) 的 E5，在這個只有 42 萬參數的小網路上反而造成輕微欠擬合（Best Val Loss 升回 {exps['E5']['best_val']['loss']:.5f}），並在第 {exps['E5']['epochs_ran']} 個 epoch 提早停止。綜合來看，{sel_id} 共有 {sel['params']['total_params']:,} 個參數、權重檔 {s1_cnn['checkpoint_size_mb']:.2f} MB，實測推論速度為 GPU {sel['latency']['gpu_ms']:.2f} ms/張、CPU {sel['latency']['cpu_ms']:.2f} ms/張，是最穩定的選擇。</p>
+
+<h3>過擬合與泛化能力診斷</h3>
+{err_block}
+{img_tag(fig_dir / "fig5_stage1_generalization.png", "圖 5：E1–E5 校準損失（Val Loss）與輕微偏移泛化診斷比較。", max_height_px=275)}
 """
     return wrap_doc("Team21 Stage 1 Report", body)
 
 
-def build_stage2_report(s2: Dict, bench: Dict) -> str:
+def build_stage2_report(s2: Dict) -> str:
     exps = s2["experiments"]
     sel_id = s2["selected_model_id"]
     sel = exps[sel_id]
@@ -452,75 +399,60 @@ def build_stage2_report(s2: Dict, bench: Dict) -> str:
         cv = e["clean_val"]
         rb = e["robustness"]
         ls = e["layer_summary"]
+        lat = e["latency"]
         cls_attr = " class='highlight'" if eid == sel_id else ""
         main_rows.append(
             f"<tr{cls_attr}>"
-            f"<td><b>{eid}</b></td>"
+            f"<td>{eid}</td>"
             f"<td class='left'>{arch_label[e['architecture']]}</td>"
             f"<td class='left'>{strat_label[e['strategy']]}</td>"
             f"<td>{cv['accuracy']:.4f}</td>"
             f"<td>{cv['macro_precision']:.4f}</td>"
             f"<td>{cv['macro_recall']:.4f}</td>"
-            f"<td><b>{cv['macro_f1']:.4f}</b></td>"
+            f"<td>{cv['macro_f1']:.4f}</td>"
             f"<td>{rb['lighting']['macro_f1']:.4f}</td>"
             f"<td>{rb['optical']['macro_f1']:.4f}</td>"
             f"<td>{rb['sensor_compression']['macro_f1']:.4f}</td>"
-            f"<td><b>{rb['robust_macro_f1']:.4f}</b></td>"
+            f"<td>{rb['robust_macro_f1']:.4f}</td>"
             f"</tr>"
         )
-        frozen_txt = ", ".join(ls["frozen_modules"]) if ls["frozen_modules"] else "None (All Trainable)"
+        if e["strategy"] == "full_finetuning":
+            frozen_txt = "無（全網路微調）"
+        else:
+            frozen_txt = ", ".join(ls["frozen_modules"]) if ls["frozen_modules"] else "無（全網路微調）"
         train_txt = ", ".join(ls["trainable_modules"]) if ls["trainable_modules"] else "None"
         param_rows.append(
             f"<tr{cls_attr}>"
-            f"<td><b>{eid}</b></td>"
+            f"<td>{eid}</td>"
             f"<td class='left'>{arch_label[e['architecture']]} / {strat_label[e['strategy']]}</td>"
             f"<td>{ls['total_params']:,}</td>"
             f"<td>{ls['trainable_params']:,} ({ls['trainable_ratio_pct']:.1f}%)</td>"
             f"<td>{e['checkpoint_size_mb']:.2f} MB</td>"
-            f"<td class='left'><code>{html.escape(frozen_txt)}</code></td>"
-            f"<td class='left'><code>{html.escape(train_txt)}</code></td>"
+            f"<td>{lat['gpu_ms']:.2f} / {lat['cpu_ms']:.2f}</td>"
+            f"<td class='left'>{html.escape(frozen_txt)}</td>"
+            f"<td class='left'>{html.escape(train_txt)}</td>"
             f"</tr>"
         )
 
-    b_std = bench["stage2"]["hidden_standard_macro_f1"]
-    b_rob = bench["stage2"]["hidden_robust_macro_f1"]
-
     body = f"""
 <div class="report-header">
-  <div class="course-tag">影像識別期末專題報告｜FactoryVision Challenge — Stage 2</div>
+  <div class="course-tag">影像識別期末專題報告 — FactoryVision Challenge (Stage 2)</div>
   <h1>Stage 2：遷移學習架構與微調策略比較報告</h1>
-  <p class="author-line">組別：Team21｜實驗設計：2 Architectures × 3 Strategies｜隨機種子：42</p>
+  <p class="author-line">組別：Team21　｜　實驗設計：2 Architectures × 3 Strategies　｜　隨機種子：42　｜　選定模型：{sel_id} ({arch_label[sel['architecture']]})</p>
 </div>
 
-<table class="summary-strip">
-  <tr>
-    <td><span class="lbl">最終選定架構</span><span class="val">{arch_label[sel['architecture']]}</span></td>
-    <td><span class="lbl">微調策略</span><span class="val">{strat_label[sel['strategy']]}</span></td>
-    <td><span class="lbl">Clean Val Macro F1</span><span class="val">{sel['clean_val']['macro_f1']:.4f}</span></td>
-    <td><span class="lbl">Local Robust Macro F1</span><span class="val">{sel['robustness']['robust_macro_f1']:.4f}</span></td>
-  </tr>
-</table>
+<h2>1. 實驗設計與架構選擇</h2>
+<p>為了把「模型架構」與「微調策略」各自的影響分開評估，我們選了兩個設計哲學完全不同的預訓練骨幹，各自搭配三種微調方式，共完成 2 × 3 = 6 組對照實驗。DenseNet121（ImageNet1K_V1）透過密集連接把淺層紋理一路傳到深層，對表面細節辨識有利但參數量與計算量較大；MobileNetV3-Large（ImageNet1K_V2）則使用深度可分離卷積與 SE 注意力機制，參數量少、推論速度快，較貼近產線邊緣設備的需求。</p>
+<p>三種微調策略的參數與解凍層設定如下：Feature Extraction 凍結全部骨幹，僅訓練分類頭（lr=1e-3）；Partial Fine-tuning 在 DenseNet121 解凍最後的 denseblock4、norm5 與 classifier，在 MobileNetV3-Large 解凍 features[13:17] 與 classifier（骨幹 lr=3e-4、Head lr=1e-3）；Full Fine-tuning 則將全網路參數解凍（骨幹 lr=1.5e-4、Head lr=1e-3）。六組實驗統一使用相同資料切分（Train 1,260 / Val 270）、seed=42、RGB 224×224 ImageNet 標準化、AdamW（weight_decay=1e-4）、CosineAnnealingLR（35 epochs）與 Label Smoothing=0.05，並在訓練增強加入光照偏移、模糊、感測器雜訊與 JPEG 壓縮模擬；推論時只保留單一固定前處理，不依資料夾名稱或路徑切換任何規則。</p>
 
-<h2>1. 實驗架構矩陣與設計動機</h2>
-<p>Stage 2 希望把骨幹網路（Architecture）與微調策略（Fine-tuning Strategy）兩者的影響分開來看，所以我們選了兩個結構差異較大的預訓練模型家族，各自搭配三種微調方式做 <b>2 × 3 = 6 組</b>控制實驗：</p>
-<ul>
-  <li><b>DenseNet121</b>（<code>DenseNet121_Weights.IMAGENET1K_V1</code>）：透過密集連接把淺層紋理一路往後傳，理論上對表面細紋辨識很有幫助，但參數量與計算量較高。</li>
-  <li><b>MobileNetV3-Large</b>（<code>MobileNet_V3_Large_Weights.IMAGENET1K_V2</code>）：使用深度可分離卷積搭配 SE 注意力，模型小、參數量低，很適合邊緣產線部署。</li>
-  <li><b>三種微調策略</b>：
-    (1) <code>Feature Extraction</code>（凍結全部骨幹，只訓練分類頭，<code>lr=1e-3</code>）；
-    (2) <code>Partial Fine-tuning</code>（DenseNet121 解凍最後的 <code>denseblock4 + norm5 + classifier</code>；MobileNetV3-Large 解凍 <code>features[13:17] + classifier</code>；骨幹 <code>lr=3e-4</code>、Head <code>lr=1e-3</code>）；
-    (3) <code>Full Fine-tuning</code>（全網路解凍，採用差異學習率：骨幹 <code>lr=1.5e-4</code>、Head <code>lr=1e-3</code>）。</li>
-  <li><b>訓練與前處理一致性</b>：6 組實驗全部使用相同切分（Train 1,260 / Val 270）、<code>seed=42</code>、<code>RGB 224×224</code> ImageNet 標準化、<code>AdamW(weight_decay=1e-4)</code>、<code>CosineAnnealingLR(35 epochs)</code>、<code>Label Smoothing=0.05</code>，並統一在訓練資料增強加入模擬現場光照偏移、模糊、感測器雜訊與 JPEG 壓縮；推論時則嚴格使用單一固定前處理，不依路徑切換任何規則。</li>
-</ul>
-
-<h2>2. 2×3 公平比較結果：Standard 與 Local Robustness 壓力測試</h2>
-<p>針對常見的 <code>lighting</code>、<code>optical</code> 與 <code>sensor_compression</code> 干擾情境，我們用固定種子在驗證階段對 270 張驗證圖加上對應的合成干擾來做壓力測試（這些干擾版本不曾用來挑超參數，best epoch 一律以 Clean Val Macro F1 決定）：</p>
+<h2>2. 公平比較結果：Standard 與本地 Robustness 壓力測試</h2>
+<p>我們在本地以固定隨機種子對 270 張驗證圖產生三類常見產線成像干擾（lighting、optical、sensor_compression）來做抗干擾測試。這些干擾樣本只用於最終驗證評估，不曾用來挑選超參數，每組實驗的 best checkpoint 一律以潔淨驗證集的 Macro F1 決定。</p>
 <table>
   <thead>
     <tr>
       <th>實驗</th><th class="left">Architecture</th><th class="left">Strategy</th>
-      <th>Clean<br>Acc</th><th>Clean<br>Prec</th><th>Clean<br>Rec</th><th>Clean<br>Macro F1</th>
-      <th>Lighting<br>F1</th><th>Optical<br>F1</th><th>Sensor/JPEG<br>F1</th><th>Local Robust<br>Macro F1</th>
+      <th>Clean Acc</th><th>Clean Prec</th><th>Clean Rec</th><th>Clean F1</th>
+      <th>Lighting F1</th><th>Optical F1</th><th>Sensor/JPEG F1</th><th>Robust Avg F1</th>
     </tr>
   </thead>
   <tbody>
@@ -528,15 +460,16 @@ def build_stage2_report(s2: Dict, bench: Dict) -> str:
   </tbody>
 </table>
 
-{img_tag(fig_dir / "fig2_stage2_robustness_bar.png", "圖 1：6 組模型於 Clean Validation 與三種局部干擾測試（Lighting / Optical / Sensor-JPEG）之 Macro F1 對照。", max_height_px=270)}
-{img_tag(fig_dir / "fig5_stage2_corruption_strip.png", "圖 2：本地 Robustness 壓力測試合成干擾範例（僅於驗證評估時產生）。", max_height_px=180)}
+{img_tag(fig_dir / "fig2_stage2_robustness_bar.png", "圖 1：六組遷移學習模型在潔淨驗證集與三種干擾測試下的 Macro F1 比較。", max_height_px=255)}
+{img_tag(fig_dir / "fig5_stage2_corruption_strip.png", "圖 2：本地 Robustness 壓力測試之合成干擾範例（僅於評估階段產生）。", max_height_px=165)}
 
-<h2>3. 參數規模、凍結層明細與收斂曲線</h2>
+<h2>3. 參數量、推論延遲、凍結層明細與收斂曲線</h2>
+<p>下表整理了六組模型的總參數量、可訓練參數量、權重檔案大小、GPU/CPU 單張推論延遲，以及實際凍結與解凍的模組清單。</p>
 <table class="allow-split">
   <thead>
     <tr>
       <th>實驗</th><th class="left">模型組合</th><th>Total Params</th><th>Trainable Params</th>
-      <th>檔案大小</th><th class="left">Frozen Layers</th><th class="left">Trainable Layers</th>
+      <th>檔案大小</th><th>延遲 ms<br>(GPU / CPU)</th><th class="left">Frozen Layers</th><th class="left">Trainable Layers</th>
     </tr>
   </thead>
   <tbody>
@@ -544,47 +477,39 @@ def build_stage2_report(s2: Dict, bench: Dict) -> str:
   </tbody>
 </table>
 
-<div class="page-break"></div>
+{img_tag(fig_dir / "fig1_stage2_curves.png", "圖 3：DenseNet121（上）與 MobileNetV3-Large（下）在三種微調策略下的訓練與驗證收斂曲線。", max_height_px=380)}
 
-{img_tag(fig_dir / "fig1_stage2_curves.png", "圖 3：DenseNet121（上）與 MobileNetV3-Large（下）於三種微調策略下之訓練／驗證收斂曲線。", max_height_px=420)}
+<h2>4. 部署權衡分析、混淆矩陣與最終選模結論</h2>
+{img_tag(fig_dir / "fig3_stage2_deployment_tradeoff.png", "圖 4：參數量、模型檔案大小與抗干擾 Macro F1 的工程權衡比較。", max_height_px=290)}
+{img_tag(fig_dir / "fig4_stage2_final_cm.png", f"圖 5：最終選定模型 ({sel_id}) 在潔淨驗證集 (N=270) 與三項干擾彙總測試 (N=810) 之混淆矩陣。", max_height_px=245)}
 
-<div class="page-break"></div>
+<p>從實驗數據可以看出，雖然兩組架構在潔淨驗證集上單靠 Feature Extraction 就已經接近滿分（DenseNet121 E1 拿 0.9926、MobileNetV3-Large E4 拿 1.0000），但一進入干擾測試差距就立刻顯現出來：DenseNet121 FE (E1) 在 Sensor/JPEG 壓縮下掉到 {exps['E1']['robustness']['sensor_compression']['macro_f1']:.4f}（Robust 平均 {exps['E1']['robustness']['robust_macro_f1']:.4f}）。這說明 ImageNet 預訓練的淺層濾波器對鋼材表面的高頻壓縮雜訊非常敏感，必須透過端到端微調讓特徵提取層適應工業影像域。</p>
 
-<h2>4. 部署權衡分析、混淆矩陣與 Final Model Decision</h2>
-{img_tag(fig_dir / "fig3_stage2_deployment_tradeoff.png", "圖 4：模型參數量、檔案大小（氣泡面積）與強健性 Macro F1 之工程權衡分佈圖。", max_height_px=320)}
-{img_tag(fig_dir / "fig4_stage2_final_cm.png", f"圖 5：最終選定模型 ({sel_id}) 於 Clean Validation (N=270) 與彙總 Robustness 測試 (N=810) 之混淆矩陣。", max_height_px=270)}
-
-<div class="note-box">
-  <b>Stage 2 選模結論（選定 {sel_id}: {arch_label[sel['architecture']]} + {strat_label[sel['strategy']]}）</b>：
-  <ul>
-    <li><b>凍結骨幹 vs. 微調的差異</b>：雖然 DenseNet121 與 MobileNetV3-Large 在潔淨資料上只靠 <code>Feature Extraction</code> 就能拿到 0.9926 與 1.0000，但在本地干擾測試下差距立刻拉開——特別是 <code>DenseNet121 FE (E1)</code> 在 <code>Sensor/JPEG</code> 降到 <code>{exps['E1']['robustness']['sensor_compression']['macro_f1']:.4f}</code>（Robust 平均 <code>{exps['E1']['robustness']['robust_macro_f1']:.4f}</code>）。原因在於 ImageNet 預訓練的淺層濾波器對高頻壓縮失真很敏感，必須透過微調讓整個網路適應鋼材紋理域。</li>
-    <li><b>為什麼選 {sel_id} 而不是 DenseNet121 Full FT ({exps['E3']['robustness']['robust_macro_f1']:.4f})？</b> <code>E6</code>（MobileNetV3-Large Full Fine-tuning）不僅在 Local Robust Macro F1 拿到最高分（<b>{sel['robustness']['robust_macro_f1']:.4f}</b>，810 張干擾測試僅 5 筆誤判），模型檔案也只有 <b>{sel['checkpoint_size_mb']:.2f} MB</b>（DenseNet121 為 27.09 MB），參數量也僅約 DenseNet121 的 60%（<b>{sel['layer_summary']['total_params']:,}</b>）。在精度、強健性與部署成本三方面都更划算。</li>
-    <li><b>離線驗證</b>：<code>stage2_inference.py</code> 固定以 <code>pretrained=False</code> 建構模型並從本地 <code>stage2_model.pth</code> 載入權重，已在外部工作目錄驗證通過。</li>
-  </ul>
-</div>
+<p>至於在全層微調中選擇 {sel_id}（MobileNetV3-Large Full Fine-tuning）而不是 DenseNet121 Full FT（E3，Robust F1 = {exps['E3']['robustness']['robust_macro_f1']:.4f}），原因有三點：第一，{sel_id} 拿到最高的本地 Robust Macro F1（{sel['robustness']['robust_macro_f1']:.4f}，810 張干擾圖只錯 5 張）；第二，權重檔只有 {sel['checkpoint_size_mb']:.2f} MB（DenseNet121 為 27.09 MB），總參數量 {sel['layer_summary']['total_params']:,} 只有 DenseNet121 的約六成；第三，實測推論速度優勢非常明顯，在 CPU 上 MobileNetV3-Large 僅需 {sel['latency']['cpu_ms']:.2f} ms/張（GPU {sel['latency']['gpu_ms']:.2f} ms），比 DenseNet121 的 {exps['E3']['latency']['cpu_ms']:.2f} ms 快了約 4 倍，更適合部署於產線無獨顯的邊緣機台。此外，推論腳本 <code>stage2_inference.py</code> 固定以 <code>pretrained=False</code> 載入本地 <code>stage2_model.pth</code>，確保離線與一致性規範。</p>
 """
     return wrap_doc("Team21 Stage 2 Report", body)
 
 
-def build_stage3_report(s3: Dict, bench: Dict) -> str:
+def build_stage3_report(s3: Dict) -> str:
     fig_dir = ROOT / "workspace_outputs" / "stage3" / "figs"
     dets = s3["detectors"]
     sel_id = s3["selected_model_id"]
     fm = s3["final_val_metrics"]
-    b_map = bench["stage3"]["hidden_map50"]
 
     comp_rows = []
     for did in ["yolo11s", "yolo11m", "faster_rcnn"]:
         d = dets[did]
         ev001 = d["eval_conf001"]
         ev25 = d["eval_conf025"]
+        lat = d["latency"]
         cls_attr = " class='highlight'" if did == sel_id else ""
         comp_rows.append(
             f"<tr{cls_attr}>"
-            f"<td class='left'><b>{html.escape(d['detector'])}</b></td>"
+            f"<td class='left'>{html.escape(d['detector'])}</td>"
             f"<td>{d['total_params']:,}</td>"
             f"<td>{d['file_size_mb']:.1f} MB</td>"
-            f"<td><b>{ev001['mAP50']:.4f}</b></td>"
+            f"<td>{lat['gpu_ms']:.1f} / {lat['cpu_ms']:.1f}</td>"
+            f"<td>{ev001['mAP50']:.4f}</td>"
             f"<td>{ev25['mAP50']:.4f}</td>"
             f"<td>{ev25['precision']:.4f}</td>"
             f"<td>{ev25['recall']:.4f}</td>"
@@ -596,11 +521,11 @@ def build_stage3_report(s3: Dict, bench: Dict) -> str:
         p = fm["per_class"][c]
         pc_rows.append(
             f"<tr>"
-            f"<td class='left'><code>{c}</code></td>"
+            f"<td class='left'>{c}</td>"
             f"<td>{p['gt_count']}</td><td>{p['pred_count']}</td>"
             f"<td>{p['tp']}</td><td>{p['fp']}</td><td>{p['fn']}</td>"
             f"<td>{p['precision']:.4f}</td><td>{p['recall']:.4f}</td>"
-            f"<td><b>{p['ap50']:.4f}</b></td>"
+            f"<td>{p['ap50']:.4f}</td>"
             f"</tr>"
         )
 
@@ -610,7 +535,7 @@ def build_stage3_report(s3: Dict, bench: Dict) -> str:
         sweep_rows.append(
             f"<tr{cls_attr}>"
             f"<td>{sw['conf_threshold']:g}</td>"
-            f"<td><b>{sw['mAP50']:.4f}</b></td>"
+            f"<td>{sw['mAP50']:.4f}</td>"
             f"<td>{sw['precision']:.4f}</td>"
             f"<td>{sw['recall']:.4f}</td>"
             f"<td>{sw['f1']:.4f}</td>"
@@ -618,7 +543,15 @@ def build_stage3_report(s3: Dict, bench: Dict) -> str:
             f"</tr>"
         )
 
-    # Failure case details (2 FP, 2 FN, 2 Poor Loc)
+    specific_causes = {
+        ("false_positives", "VAL_0250"): "右下方邊緣有細長刮痕但原標註未納入，模型以 0.99 信心檢出而被算成 False Positive；另有 1 框與夾雜混淆。",
+        ("false_positives", "VAL_0254"): "主刮痕右側有一條較細的垂直反光紋理未被標註，模型框選為 scratches (0.99) 導致與 GT 無重疊。",
+        ("false_negatives", "VAL_0062"): "全圖 7 處 inclusion 抓到 6 處，唯獨左側邊緣面積僅 242 px² 的微小點狀夾雜漏檢。",
+        ("false_negatives", "VAL_0067"): "右下角較大顆的 inclusion 成功檢出，但右上角貼近邊界且對比微弱的小夾雜（308 px²）未通過門檻。",
+        ("poor_localization", "VAL_0126"): "暗色斑塊呈不規則斜向延伸，模型雖正確判為 patches (1.00)，但上方預測框往右多包進亮區，使 IoU 降至 0.4627。",
+        ("poor_localization", "VAL_0173"): "原標註將大片點蝕區分成左右兩側相鄰的 GT 框，模型直接合併預測成涵蓋全圖的單一大框，IoU 僅 0.4998。",
+    }
+
     fails = s3["failures"]
     fail_rows = []
     for k, label_zh in [
@@ -632,25 +565,23 @@ def build_stage3_report(s3: Dict, bench: Dict) -> str:
             if item["image_id"] not in seen:
                 picked.append(item)
                 seen.add(item["image_id"])
-            if len(picked) == 2:
+            if len(seen) == 2:
                 break
         for it in picked:
             if k == "false_positives":
-                desc = f"預測為 <code>{it['pred_class']}</code> (conf={it['confidence']:.2f})，與最近 GT (<code>{it['nearest_gt_class']}</code>) 之 IoU 僅 {it['max_iou_any_gt']:.2f}"
-                cause = "細微金屬反光紋理被誤觸發，或重疊缺陷造成跨類混淆/重複預測"
+                desc = f"預測為 {it['pred_class']} (conf={it['confidence']:.2f})，與最近 GT ({it['nearest_gt_class']}) 的 IoU = {it['max_iou_any_gt']:.2f}"
             elif k == "false_negatives":
-                desc = f"漏檢 <code>{it['gt_class']}</code>（GT 框面積 {it['gt_area']:.0f} px²）"
-                cause = "目標面積狹小或邊界對比度低，與背景滾軋紋理融為一體"
+                desc = f"漏檢 {it['gt_class']}（GT 框面積 {it['gt_area']:.0f} px²）"
             else:
-                desc = f"類別 <code>{it['class']}</code> (conf={it['confidence']:.2f}) 正確，但 IoU={it['iou']:.3f} &lt; 0.50"
-                cause = "長條形或散佈型缺陷邊界模糊，預測框偏移或涵蓋範圍過大/過小"
+                desc = f"類別 {it['class']} (conf={it['confidence']:.2f}) 正確，但 IoU = {it['iou']:.4f} < 0.50"
+            cause = specific_causes.get((k, it["image_id"]), "目標邊界模糊或尺度偏小導致定位偏差。")
             fail_rows.append(
-                f"<tr><td><b>{label_zh}</b></td><td><code>{it['image_id']}</code></td><td class='left'>{desc}</td><td class='left'>{cause}</td></tr>"
+                f"<tr><td>{label_zh}</td><td>{it['image_id']}</td><td class='left'>{desc}</td><td class='left'>{cause}</td></tr>"
             )
 
-    sel_op25 = dets[sel_id]["eval_conf025"]
     y11m = dets["yolo11m"]
     y11s = dets["yolo11s"]
+    frcnn = dets["faster_rcnn"]
     sweep_by_c = {round(sw["conf_threshold"], 3): sw for sw in s3["conf_sweep"]}
     sw_sub = sweep_by_c.get(round(s3["confidence_threshold"], 3), {})
     sw_25 = sweep_by_c.get(0.25, {})
@@ -658,35 +589,23 @@ def build_stage3_report(s3: Dict, bench: Dict) -> str:
 
     body = f"""
 <div class="report-header">
-  <div class="course-tag">影像識別期末專題報告｜FactoryVision Challenge — Stage 3</div>
+  <div class="course-tag">影像識別期末專題報告 — FactoryVision Challenge (Stage 3)</div>
   <h1>Stage 3：鋼材表面瑕疵 Object Detection 實驗報告</h1>
-  <p class="author-line">組別：Team21｜模型比較：YOLO11s / YOLO11m vs. Faster R-CNN R50-FPN-v2｜隨機種子：42</p>
+  <p class="author-line">組別：Team21　｜　比較架構：YOLO11s / YOLO11m vs. Faster R-CNN R50-FPN-v2　｜　隨機種子：42</p>
 </div>
 
-<table class="summary-strip">
-  <tr>
-    <td><span class="lbl">選定 Detector</span><span class="val">{html.escape(s3['selected_detector'])}</span></td>
-    <td><span class="lbl">Val mAP@0.5 (c={s3['confidence_threshold']})</span><span class="val">{fm['mAP50']:.4f}</span></td>
-    <td><span class="lbl">Val P / R (Op c=0.25)</span><span class="val">{sel_op25['precision']:.3f} / {sel_op25['recall']:.3f}</span></td>
-    <td><span class="lbl">參數量 / 檔案大小</span><span class="val">{dets[sel_id]['total_params']:,} / {s3['checkpoint_size_mb']:.1f} MB</span></td>
-  </tr>
-</table>
+<h2>1. 檢測器架構與訓練設定</h2>
+<p>Stage 3 把問題從整張圖分類進一步延伸到 bounding-box 定位（Train = 1,260 / Validation = 270，驗證集共 641 個標註框）。實作資料讀取時我們發現 VOC XML 標註把 rolled_in_scale 寫成帶連字號的 rolled-in_scale，因此在讀取與評估端都統一先做了名稱正規化。為了比較單階段與雙階段檢測器的差異，我們在完全相同的切分與 seed=42 下訓練了三組檢測器。</p>
+<p>單階段部分採用 Anchor-free 的 YOLO11s 與 YOLO11m（Ultralytics COCO 預訓練權重），將 200×200 影像放大至 imgsz=640 訓練 100 epochs，搭配左右翻轉（0.5）、上下翻轉（0.5）、Mosaic（1.0，最後 15 epochs 關閉）、亮度增強（0.3）、尺度縮放（0.4）與 patience=25 早停。雙階段部分則採用 Faster R-CNN ResNet50-FPN-v2（Torchvision COCO_V1 預訓練權重），透過 P2–P6 特徵金字塔、RPN 與 RoIAlign 進行兩階段邊界回歸，設定 min_size=600、max_size=800、AdamW（lr=1e-4, weight_decay=1e-4）、CosineAnnealingLR（25 epochs）與混合精度訓練。</p>
 
-<h2>1. 檢測器架構設計與訓練設定</h2>
-<p>Stage 3 將問題從「整張圖是什麼瑕疵」延伸到「每個瑕疵在哪裡」（Train=1,260 / Validation=270，驗證集共 641 個標註框）。實作時我們先注意到 VOC XML 標註把 <code>rolled_in_scale</code> 寫成帶連字號的 <code>rolled-in_scale</code>，因此在資料讀取與評估器中統一做了名稱正規化。為了比較單階段與雙階段檢測器的差異，我們在相同切分與 <code>seed=42</code> 下訓練了三組模型：</p>
-<ul>
-  <li><b>YOLO11s 與 YOLO11m（單階段 Anchor-free）</b>：使用 Ultralytics COCO 預訓練權重，將 <code>200×200</code> 影像上採樣至 <code>imgsz=640</code> 訓練 100 epochs（<code>fliplr=0.5, flipud=0.5, mosaic=1.0, close_mosaic=15, hsv_v=0.3, scale=0.4, patience=25</code>）。</li>
-  <li><b>Faster R-CNN ResNet50-FPN-v2（雙階段 Anchor-based）</b>：使用 Torchvision COCO_V1 預訓練權重，透過 FPN 多尺度金字塔（P2–P6）搭配 RPN 與 RoIAlign 進行兩階段邊界修正，設定 <code>min_size=600, max_size=800</code>、<code>AdamW(lr=1e-4, weight_decay=1e-4)</code>、<code>CosineAnnealingLR(25 epochs)</code> 與混合精度訓練。</li>
-</ul>
-
-<h2>2. 檢測器效能比較（依 Slide-31 Pascal VOC 2010+ 定義）</h2>
-<p>為避免不同套件內建 mAP 算式不一致，下表所有數據皆由我們依投影片第 31 頁規格獨立實作的評估程式（<code>IoU ≥ 0.5</code> 貪婪一對一匹配、Pascal VOC 2010+ 全點插值 AP）統一計算：</p>
+<h2>2. 檢測器效能與推論時間比較</h2>
+<p>為了避免各家套件內建 mAP 演算法不同造成偏差，下表所有數據都由我們依照投影片第 31 頁規範（IoU ≥ 0.5 貪婪一對一匹配、Pascal VOC 2010+ 全點插值 AP）重新統一計算，並附上在驗證集實測的單張推論延遲（Inference Time）。</p>
 <table>
   <thead>
     <tr>
-      <th class="left">Detector</th><th>Params</th><th>Size</th>
-      <th>mAP@0.5<br>(conf=0.01)</th><th>mAP@0.5<br>(conf=0.25)</th>
-      <th>Precision<br>(conf=0.25)</th><th>Recall<br>(conf=0.25)</th>
+      <th class="left">Detector</th><th>Params</th><th>Size</th><th>延遲 ms<br>(GPU / CPU)</th>
+      <th>mAP@0.5<br>(c=0.01)</th><th>mAP@0.5<br>(c=0.25)</th>
+      <th>Precision<br>(c=0.25)</th><th>Recall<br>(c=0.25)</th>
     </tr>
   </thead>
   <tbody>
@@ -694,23 +613,18 @@ def build_stage3_report(s3: Dict, bench: Dict) -> str:
   </tbody>
 </table>
 
-{img_tag(fig_dir / "fig1_stage3_detector_comparison.png", "圖 1：YOLO11s、YOLO11m 與 Faster R-CNN R50-FPN-v2 於完整 PR 曲線下（conf=0.01）之逐類 AP@0.5 與整體 mAP@0.5 比較。", max_height_px=290)}
-{img_tag(fig_dir / "fig3_stage3_training_curves.png", "圖 2：YOLO11s/m 與 Faster R-CNN 之訓練收斂與驗證 mAP@0.5 曲線。", max_height_px=260)}
+{img_tag(fig_dir / "fig1_stage3_detector_comparison.png", "圖 1：YOLO11s、YOLO11m 與 Faster R-CNN R50-FPN-v2 之逐類 AP@0.5 與整體 mAP@0.5（conf=0.01）。", max_height_px=275)}
+{img_tag(fig_dir / "fig3_stage3_training_curves.png", "圖 2：YOLO11s/m 與 Faster R-CNN 之訓練收斂與驗證 mAP@0.5 曲線。", max_height_px=245)}
 
-<div class="page-break"></div>
+<h2>3. IoU、Confidence Threshold 與 NMS 機制分析</h2>
+<p>在評估規則中，IoU（Intersection over Union）固定設為 0.50，只有預測類別正確且與未匹配 GT 的重疊比例 ≥ 0.50 才算 True Positive；類別錯誤、重疊度不足或同一個 GT 的重複框都計為 False Positive。而在預測端，信心門檻（Confidence Threshold）與實際使用情境密切相關：由於 Pascal VOC mAP@0.5 會對整條 Precision-Recall 曲線積分，把門檻設太高會提前截斷高召回尾部而壓低 AP，因此我們在正式繳交的 <code>stage3_detect.py</code> 中採用 <code>conf = {s3['confidence_threshold']}</code>（平均每張圖 {sw_sub.get('avg_dets_per_img', 12.26):.2f} 個框，遠低於每張最多 100 框的限制），完整保留 PR 曲線達成 mAP@0.5 = {fm['mAP50']:.4f}（Recall = {fm['recall']:.4f}、Precision = {fm['precision']:.4f}）。若實際用於產線螢幕顯示或告警，則建議把操作門檻拉高到 conf = 0.25–0.50，可將 Precision 提升到 {sw_25.get('precision', 0):.3f}–{sw_50.get('precision', 0):.3f}（F1 = {sw_25.get('f1', 0):.3f}–{sw_50.get('f1', 0):.3f}）。</p>
+<p>在候選框與重疊抑制機制上，單階段 YOLO11 屬於 Anchor-free 架構，直接預測中心點到四邊的距離，省去手動調整 Anchor 尺寸並換取較快的推論速度；雙階段 Faster R-CNN R50-FPN-v2 則先利用多尺度 RPN Anchors 產生候選區域，再經過 RoIAlign 做第二次精細回歸，對 crazing（AP = {fm['per_class']['crazing']['ap50']:.4f} vs. YOLO11s 0.3797）與 rolled_in_scale（AP = {fm['per_class']['rolled_in_scale']['ap50']:.4f} vs. YOLO11m 0.5961）這類低對比散佈型瑕疵特別有效，並搭配 NMS IoU threshold = {s3['nms_iou_threshold']} 濾除針對同一目標的重疊框。</p>
 
-<h2>3. IoU、Confidence Threshold、NMS 機制與超參數敏感度分析</h2>
-<ul>
-  <li><b>IoU（Intersection over Union = 0.5）</b>：定義預測框與 Ground Truth 之重疊比例。<code>IoU ≥ 0.5</code> 為 True Positive 門檻，類別錯誤、<code>IoU &lt; 0.5</code> 或同一 GT 之重複預測皆計為 False Positive。</li>
-  <li><b>Confidence Threshold（提交設定 <code>{s3['confidence_threshold']}</code> vs. 產線警報 <code>0.25–0.50</code>）</b>：由於 Slide-31 Pascal VOC <code>mAP@0.5</code> 積分整條 Precision-Recall 曲線，過高門檻會提前截斷高召回尾部而壓低 AP；因此正式 <code>stage3_detect.py</code> 採用 <code>conf = {s3['confidence_threshold']}</code>（平均每張 <b>{sw_sub.get('avg_dets_per_img', 12.3):.2f}</b> 框，遠低於 100 框上限），完整保留 PR 面積達成 <b>mAP@0.5 = {fm['mAP50']:.4f}</b>（Recall = <b>{fm['recall']:.4f}</b>，Precision = <b>{fm['precision']:.4f}</b>）。於實際產線告警與視覺化時，則將顯示／警報門檻調高至 <code>conf = 0.25–0.50</code>，使 Precision 由 {fm['precision']:.3f} 大幅拉升至 <b>{sw_25.get('precision', 0):.3f}–{sw_50.get('precision', 0):.3f}</b>（F1 = <b>{sw_25.get('f1', 0):.3f}–{sw_50.get('f1', 0):.3f}</b>）。</li>
-  <li><b>NMS IoU Threshold（選定 <code>{s3['nms_iou_threshold']}</code>）與 Anchor vs. Anchor-free 機制比較</b>：單階段 <code>YOLO11</code> 採 Anchor-free DFL 頭直接回歸中心到四邊距離，省去手動 Anchor 尺度調校並達成極快推論；雙階段 <code>Faster R-CNN ResNet50-FPN-v2</code> 則透過多尺度 RPN Anchors 先過濾前景候選框再經 RoIAlign 進行第二次精細邊界回歸，於瀰漫弱紋理類別上展現顯著優勢（<code>crazing</code> AP = <b>{fm['per_class']['crazing']['ap50']:.4f}</b> vs. YOLO11s 0.3797；<code>rolled_in_scale</code> AP = <b>{fm['per_class']['rolled_in_scale']['ap50']:.4f}</b> vs. YOLO11m 0.5961），並以 <code>NMS IoU = {s3['nms_iou_threshold']}</code> 抑制同一目標冗餘框。</li>
-</ul>
-
-<div style="display:grid; grid-template-columns: 1.15fr 1fr; gap:10px; align-items:start;">
+<div class="two-col-tables">
   <div>
     <table>
       <thead>
-        <tr><th>Conf</th><th>mAP@0.5</th><th>Precision</th><th>Recall</th><th>F1</th><th>Avg Dets/Img</th></tr>
+        <tr><th>Conf</th><th>mAP@0.5</th><th>Precision</th><th>Recall</th><th>F1</th><th>Avg Dets</th></tr>
       </thead>
       <tbody>{''.join(sweep_rows)}</tbody>
     </table>
@@ -718,78 +632,42 @@ def build_stage3_report(s3: Dict, bench: Dict) -> str:
   <div>
     <table>
       <thead>
-        <tr><th class="left">Class (Final @ c={s3['confidence_threshold']})</th><th>GT</th><th>TP</th><th>FP</th><th>FN</th><th>AP@0.5</th></tr>
+        <tr><th class="left">Class (@ c={s3['confidence_threshold']})</th><th>GT</th><th>TP</th><th>FP</th><th>FN</th><th>AP@0.5</th></tr>
       </thead>
-      <tbody>{''.join(f"<tr><td class='left'><code>{c}</code></td><td>{fm['per_class'][c]['gt_count']}</td><td>{fm['per_class'][c]['tp']}</td><td>{fm['per_class'][c]['fp']}</td><td>{fm['per_class'][c]['fn']}</td><td><b>{fm['per_class'][c]['ap50']:.4f}</b></td></tr>" for c in CLASS_ORDER)}</tbody>
+      <tbody>{''.join(f"<tr><td class='left'>{c}</td><td>{fm['per_class'][c]['gt_count']}</td><td>{fm['per_class'][c]['tp']}</td><td>{fm['per_class'][c]['fp']}</td><td>{fm['per_class'][c]['fn']}</td><td>{fm['per_class'][c]['ap50']:.4f}</td></tr>" for c in CLASS_ORDER)}</tbody>
     </table>
   </div>
 </div>
 
-{img_tag(fig_dir / "fig2_stage3_pr_and_threshold.png", "圖 3：(左) Confidence Threshold 對 Precision/Recall/F1/mAP@0.5 之影響；(右) 最終選定模型各類別 Precision-Recall 曲線。", max_height_px=275)}
+{img_tag(fig_dir / "fig2_stage3_pr_and_threshold.png", "圖 3：(左) Confidence Threshold 敏感度分析；(右) 最終模型各類別 Precision-Recall 曲線。", max_height_px=265)}
 
-<div class="page-break"></div>
+<h2>4. Validation 偵測結果視覺化（12 張 GT vs. Prediction 對照）</h2>
+{img_tag(fig_dir / "fig4_stage3_vis_part1.png", "圖 4：Validation 偵測結果視覺化（Part 1，共 6 張，含複合瑕疵影像；實線為 GT、虛線為 Prediction @ conf≥0.25）。", max_height_px=400)}
+{img_tag(fig_dir / "fig4_stage3_vis_part2.png", "圖 5：Validation 偵測結果視覺化（Part 2，共 6 張，涵蓋六類瑕疵；實線為 GT、虛線為 Prediction @ conf≥0.25）。", max_height_px=400)}
 
-<h2>4. Validation 偵測結果視覺化（12 張 Ground Truth vs. Prediction 對照）</h2>
-{img_tag(fig_dir / "fig4_stage3_vis_part1.png", "圖 4：Validation 偵測結果視覺化（Part 1，共 6 張，含多類別共存影像；實線=GT、虛線=Prediction @ 顯示門檻 conf≥0.25）。", max_height_px=430)}
-{img_tag(fig_dir / "fig4_stage3_vis_part2.png", "圖 5：Validation 偵測結果視覺化（Part 2，共 6 張，涵蓋所有 6 種鋼材瑕疵類別；@ 顯示門檻 conf≥0.25）。", max_height_px=430)}
-
-<div class="page-break"></div>
-
-<h2>5. Failure Analysis：錯誤案例與 Slide-22 核心工程問題回答</h2>
-{img_tag(fig_dir / "fig5_stage3_failure_cases.png", "圖 6：6 個代表性失效案例（於操作門檻 conf≥0.25 抽取 False Positive、False Negative、Poor Localization 各 2 例）。", max_height_px=470)}
+<h2>5. 錯誤案例分析與產線工程討論</h2>
+{img_tag(fig_dir / "fig5_stage3_failure_cases.png", "圖 6：在操作門檻 conf≥0.25 下挑出的 6 個代表性失效案例（FP、FN、Poor Localization 各 2 例）。", max_height_px=430)}
 
 <table>
   <thead>
-    <tr><th>失效類型</th><th>影像 ID</th><th class="left">實際現象數據 (conf≥0.25)</th><th class="left">可能成因診斷</th></tr>
+    <tr><th>失效類型</th><th>影像 ID</th><th class="left">現象紀錄 (conf≥0.25)</th><th class="left">實際原因判斷</th></tr>
   </thead>
   <tbody>{''.join(fail_rows)}</tbody>
 </table>
 
-<div class="note-box">
-  <b>Slide-22 核心問題回答與工程討論</b>：
-  <ol>
-    <li><b>模型漏掉了哪些 defect？與物件大小、紋理或背景相似有關嗎？</b> 漏檢（FN）主要出現在面積偏小的 <code>inclusion</code>（驗證集中位寬只有 23 px，例如 <code>VAL_0067</code> 角落 308 px² 的小夾雜）以及對比度很弱的 <code>crazing</code>／<code>rolled_in_scale</code>，當瑕疵本身幾乎融入熱軋背景紋理時特別容易漏掉。</li>
-    <li><b>Bounding Box 為什麼偏移或過大？IoU 不足的原因是什麼？</b> 像是 <code>pitted_surface</code> 與 <code>crazing</code> 屬於大面積散佈型紋理，標註框邊界本身就不像剛體物件那麼明確。從 <code>VAL_0173</code> 可以直接看到，Ground Truth 標成左右兩個相鄰的 <code>pitted_surface</code> 框，但模型把它們合併預測成一個涵蓋整張圖的大框（<code>IoU = 0.500</code> 未達標準），這類合併或只框到核心區域的情況是 Poor Localization 的主因。</li>
-    <li><b>調整 Confidence Threshold 後，Precision 與 Recall 如何改變？</b> Threshold 從 0.01 提高到 0.50 時，Precision 一路從 <b>{fm['precision']:.3f}</b> 升到 <b>{sw_50.get('precision', 0):.3f}</b>，Recall 則從 <b>{fm['recall']:.3f}</b> 降到 <b>{sw_50.get('recall', 0):.3f}</b>。若產線擔心漏檢，threshold 設在 <code>0.20–0.25</code> 比較合適；若要減少誤報則可拉高到 <code>0.40–0.50</code>。</li>
-    <li><b>模型複雜度與精度的取捨如何？更大的 Detector 是否真的值得？</b> 這裡有很明顯的取捨：<code>Faster R-CNN R50-FPN-v2</code> 雖然拿到最高的 <b>mAP@0.5 = {fm['mAP50']:.4f}</b>，但參數量達 <b>{dets[sel_id]['total_params']:,}</b>（權重 <b>{s3['checkpoint_size_mb']:.1f} MB</b>），比較適合高算力、重視極致召回率的品管複檢站；若產線端受限於記憶體與硬體資源，改用 <code>YOLO11m</code>（<b>{y11m['total_params']:,}</b> 參數 / <b>{y11m['file_size_mb']:.1f} MB</b>）或 <code>YOLO11s</code>（<b>{y11s['total_params']:,}</b> 參數 / <b>{y11s['file_size_mb']:.1f} MB</b>）會輕量許多。另外也觀察到在 <code>VAL_0250</code> 等案例中，有些所謂 False Positive 其實是鋼板上原本就存在、但未標註到的細微刮痕。</li>
-    <li><b>若部署到工廠，你會使用這個 Detector 嗎？為什麼？</b> <b>會，但會依產線工位做搭配。</b> 因為單標籤分類沒辦法處理一張圖出現多種瑕疵的情況（本資料集共有 104 張複合瑕疵圖），Detector 才能同時回答「是什麼」跟「在哪裡」。精檢站用 <code>Faster R-CNN R50-FPN-v2</code> 確保 <code>crazing</code> 與 <code>rolled_in_scale</code> 不漏接；資源受限的邊緣工位則可部署輕量的 <code>YOLO11m</code>。</li>
-  </ol>
-</div>
+<h3>工程檢討與產線部署問題回答</h3>
+<ol>
+  <li><b>模型漏掉了哪些瑕疵？是否與物件太小、紋理太弱或背景相似有關？</b> 漏檢（FN）主要集中在小尺寸的 inclusion（驗證集中位寬只有 23 px，像 VAL_0062 的 242 px² 與 VAL_0067 的 308 px² 小點夾雜）以及對比非常弱的 crazing 與 rolled_in_scale，當瑕疵和熱軋背景紋理混在一起時最容易被忽略。</li>
+  <li><b>Bounding Box 為什麼偏移或過大？IoU 不足的原因是什麼？</b> pitted_surface 與 crazing 屬於大面積散佈紋理，本來就沒有明確的剛體邊界。從 VAL_0173 可以很直觀看到，標註檔把左右兩半標成兩個獨立的 pitted_surface 框，但模型直接預測成涵蓋整張圖的大框，結果算出來 IoU 只有 0.4998 差一點未達 0.50；VAL_0126 則是把相連的暗影邊界往旁拉寬（IoU = 0.4627）。</li>
+  <li><b>調整 Confidence Threshold 後，Precision 與 Recall 如何改變？</b> Threshold 從 0.01 拉高到 0.50 時，Precision 從 {fm['precision']:.3f} 一路升到 {sw_50.get('precision', 0):.3f}，Recall 則從 {fm['recall']:.3f} 降到 {sw_50.get('recall', 0):.3f}。若現場擔心漏檢，門檻建議設在 0.20–0.25；若優先要降低誤報則可調到 0.40–0.50。</li>
+  <li><b>模型速度是否足以用於實際產線？更大的 detector 是否真的值得？</b> 實測速度差異非常明顯：在 GPU 上 YOLO11s 只要 {y11s['latency']['gpu_ms']:.1f} ms（約 {1000/y11s['latency']['gpu_ms']:.0f} FPS）、YOLO11m 要 {y11m['latency']['gpu_ms']:.1f} ms（約 {1000/y11m['latency']['gpu_ms']:.0f} FPS），而 Faster R-CNN R50-FPN-v2 需要 {frcnn['latency']['gpu_ms']:.1f} ms（約 {1000/frcnn['latency']['gpu_ms']:.1f} FPS）；如果只跑 CPU，YOLO11s/m 為 {y11s['latency']['cpu_ms']:.0f}/{y11m['latency']['cpu_ms']:.0f} ms，Faster R-CNN 則拉長到 {frcnn['latency']['cpu_ms']:.0f} ms（不到 1 FPS）且權重達 {s3['checkpoint_size_mb']:.1f} MB。因此若產線有高幀率（30+ FPS）或無獨顯限制，換成更大的 Faster R-CNN 並不划算，反而是輕量快速的 YOLO11m（mAP@0.5 = {y11m['eval_conf001']['mAP50']:.4f}、{y11m['file_size_mb']:.1f} MB）更實用；Faster R-CNN 只值得放在節拍較慢、配有 GPU 且特別要求低漏檢率的品管複檢工位。</li>
+  <li><b>若部署到工廠，你會使用這個 Detector 嗎？為什麼？</b> 會，但必須依工位特性搭配使用。資料集裡共有 104 張圖同時存在多種瑕疵，Stage 1–2 的單標籤分類模型在結構上無法處理這種狀況，只有 Object Detector 能同時回答「是什麼」和「在哪裡」。實際上會以 GPU 版 Faster R-CNN 做高精度複檢，邊緣高速工位則交給 YOLO11m。</li>
+</ol>
 """
     return wrap_doc("Team21 Stage 3 Report", body)
 
 
-def compute_rubric_estimates(bench: Dict) -> Dict:
-    s1_f1 = bench["stage1"]["hidden_macro_f1"]
-    s1_pts = bench["stage1"]["rubric_points_max10"]
-    if s1_pts is None and s1_f1 is not None:
-        s1_pts = 10.0 * max(0.0, min(1.0, (s1_f1 - 0.70) / 0.20))
-
-    s2_std = bench["stage2"]["hidden_standard_macro_f1"]
-    s2_std_pts = bench["stage2"]["standard_points_max6"]
-    if s2_std_pts is None and s2_std is not None:
-        s2_std_pts = 6.0 * max(0.0, min(1.0, (s2_std - 0.80) / 0.15))
-
-    s2_rob = bench["stage2"]["hidden_robust_macro_f1"]
-    s2_rob_pts = bench["stage2"]["robust_points_max6"]
-    if s2_rob_pts is None and s2_rob is not None:
-        s2_rob_pts = 6.0 * max(0.0, min(1.0, (s2_rob - 0.60) / 0.25))
-
-    s3_map = bench["stage3"]["hidden_map50"]
-    s3_pts = bench["stage3"]["rubric_points_max12"]
-    if s3_pts is None and s3_map is not None:
-        s3_pts = 12.0 * max(0.0, min(1.0, (s3_map - 0.65) / 0.25))
-
-    return {
-        "s1_f1": s1_f1, "s1_pts": s1_pts,
-        "s2_std": s2_std, "s2_std_pts": s2_std_pts,
-        "s2_rob": s2_rob, "s2_rob_pts": s2_rob_pts,
-        "s3_map": s3_map, "s3_pts": s3_pts,
-    }
-
-
-def build_final_report(s1_trad: Dict, s1_cnn: Dict, s2: Dict, s3: Dict, bench: Dict) -> str:
-    r = compute_rubric_estimates(bench)
+def build_final_report(s1_trad: Dict, s1_cnn: Dict, s2: Dict, s3: Dict) -> str:
     s1_sel_id = s1_cnn["selected_model_id"]
     s1_sel = s1_cnn["experiments"][s1_sel_id]
     s1_e1 = s1_cnn["experiments"]["E1"]
@@ -803,6 +681,7 @@ def build_final_report(s1_trad: Dict, s1_cnn: Dict, s2: Dict, s3: Dict, bench: D
     s3_dets = s3["detectors"]
     s3_sel_id = s3["selected_model_id"]
     s3_fm = s3["final_val_metrics"]
+    s3_fl = s3["final_latency"]
 
     f1_dir = ROOT / "workspace_outputs" / "stage1" / "figs"
     f2_dir = ROOT / "workspace_outputs" / "stage2" / "figs"
@@ -816,8 +695,8 @@ def build_final_report(s1_trad: Dict, s1_cnn: Dict, s2: Dict, s3: Dict, bench: D
         ("KNN", "PCA + KNN (k=5)", s1_knn["accuracy"], s1_knn["macro_precision"], s1_knn["macro_recall"], s1_knn["macro_f1"], s1_knn["train_macro_f1"] - s1_knn["macro_f1"]),
         ("SVM", "PCA + SVM (RBF)", s1_svm["accuracy"], s1_svm["macro_precision"], s1_svm["macro_recall"], s1_svm["macro_f1"], s1_svm["train_macro_f1"] - s1_svm["macro_f1"]),
         ("E1", "E1: Baseline CNN", s1_e1["best_val"]["accuracy"], s1_e1["best_val"]["macro_precision"], s1_e1["best_val"]["macro_recall"], s1_e1["best_val"]["macro_f1"], s1_e1["final_epoch_diagnostic"]["overfit_gap_f1"]),
-        ("E2", "E2: +BN (Method A)", s1_cnn["experiments"]["E2"]["best_val"]["accuracy"], s1_cnn["experiments"]["E2"]["best_val"]["macro_precision"], s1_cnn["experiments"]["E2"]["best_val"]["macro_recall"], s1_cnn["experiments"]["E2"]["best_val"]["macro_f1"], s1_cnn["experiments"]["E2"]["final_epoch_diagnostic"]["overfit_gap_f1"]),
-        ("E3", "E3: +Aug (Method B)", s1_cnn["experiments"]["E3"]["best_val"]["accuracy"], s1_cnn["experiments"]["E3"]["best_val"]["macro_precision"], s1_cnn["experiments"]["E3"]["best_val"]["macro_recall"], s1_cnn["experiments"]["E3"]["best_val"]["macro_f1"], s1_cnn["experiments"]["E3"]["final_epoch_diagnostic"]["overfit_gap_f1"]),
+        ("E2", "E2: +BN (A)", s1_cnn["experiments"]["E2"]["best_val"]["accuracy"], s1_cnn["experiments"]["E2"]["best_val"]["macro_precision"], s1_cnn["experiments"]["E2"]["best_val"]["macro_recall"], s1_cnn["experiments"]["E2"]["best_val"]["macro_f1"], s1_cnn["experiments"]["E2"]["final_epoch_diagnostic"]["overfit_gap_f1"]),
+        ("E3", "E3: +Aug (B)", s1_cnn["experiments"]["E3"]["best_val"]["accuracy"], s1_cnn["experiments"]["E3"]["best_val"]["macro_precision"], s1_cnn["experiments"]["E3"]["best_val"]["macro_recall"], s1_cnn["experiments"]["E3"]["best_val"]["macro_f1"], s1_cnn["experiments"]["E3"]["final_epoch_diagnostic"]["overfit_gap_f1"]),
         ("E4", "E4: +BN+Aug (A+B)", s1_cnn["experiments"]["E4"]["best_val"]["accuracy"], s1_cnn["experiments"]["E4"]["best_val"]["macro_precision"], s1_cnn["experiments"]["E4"]["best_val"]["macro_recall"], s1_cnn["experiments"]["E4"]["best_val"]["macro_f1"], s1_cnn["experiments"]["E4"]["final_epoch_diagnostic"]["overfit_gap_f1"]),
         ("E5", "E5: +BN+Aug+Reg (C)", s1_cnn["experiments"]["E5"]["best_val"]["accuracy"], s1_cnn["experiments"]["E5"]["best_val"]["macro_precision"], s1_cnn["experiments"]["E5"]["best_val"]["macro_recall"], s1_cnn["experiments"]["E5"]["best_val"]["macro_f1"], s1_cnn["experiments"]["E5"]["final_epoch_diagnostic"]["overfit_gap_f1"]),
     ]:
@@ -825,17 +704,27 @@ def build_final_report(s1_trad: Dict, s1_cnn: Dict, s2: Dict, s3: Dict, bench: D
         dg = s1_diag.get(eid_key, {})
         pert_str = f"{dg['perturbed_val_f1']:.4f}" if "perturbed_val_f1" in dg else "-"
         vloss_str = f"{dg['best_val_loss']:.5f}" if "best_val_loss" in dg else "-"
-        s1_rows.append(f"<tr{hl}><td class='left'>{name}</td><td>{acc:.4f}</td><td><b>{mf1:.4f}</b></td><td>{vloss_str}</td><td><b>{pert_str}</b></td><td>{gap:+.4f}</td></tr>")
+        s1_rows.append(
+            f"<tr{hl}><td class='left'>{name}</td><td>{acc:.4f}</td><td>{prec:.4f}</td><td>{rec:.4f}</td>"
+            f"<td>{mf1:.4f}</td><td>{vloss_str}</td><td>{pert_str}</td><td>{gap:+.4f}</td></tr>"
+        )
 
+    arch_names = {"densenet121": "DenseNet121", "mobilenet_v3_large": "MobileNetV3-Large"}
+    strat_names = {
+        "feature_extraction": "Feature Extraction",
+        "partial_finetuning": "Partial Fine-tuning",
+        "full_finetuning": "Full Fine-tuning",
+    }
     s2_rows = []
     for eid in ["E1", "E2", "E3", "E4", "E5", "E6"]:
         e = s2_exps[eid]
         hl = " class='highlight'" if eid == s2_sel_id else ""
         s2_rows.append(
-            f"<tr{hl}><td>{eid}</td><td class='left'>{e['architecture']}</td><td class='left'>{e['strategy']}</td>"
+            f"<tr{hl}><td>{eid}</td><td class='left'>{arch_names[e['architecture']]}</td><td class='left'>{strat_names[e['strategy']]}</td>"
+            f"<td>{e['layer_summary']['total_params']:,}</td>"
             f"<td>{e['clean_val']['macro_f1']:.4f}</td><td>{e['robustness']['lighting']['macro_f1']:.4f}</td>"
             f"<td>{e['robustness']['optical']['macro_f1']:.4f}</td><td>{e['robustness']['sensor_compression']['macro_f1']:.4f}</td>"
-            f"<td><b>{e['robustness']['robust_macro_f1']:.4f}</b></td>"
+            f"<td>{e['robustness']['robust_macro_f1']:.4f}</td>"
             f"<td>{e['checkpoint_size_mb']:.1f} MB</td></tr>"
         )
 
@@ -843,116 +732,104 @@ def build_final_report(s1_trad: Dict, s1_cnn: Dict, s2: Dict, s3: Dict, bench: D
     for did in ["yolo11s", "yolo11m", "faster_rcnn"]:
         d = s3_dets[did]
         hl = " class='highlight'" if did == s3_sel_id else ""
+        lat = d["latency"]
         s3_rows.append(
             f"<tr{hl}><td class='left'>{html.escape(d['detector'])}</td>"
-            f"<td><b>{d['eval_conf001']['mAP50']:.4f}</b></td><td>{d['eval_conf025']['mAP50']:.4f}</td>"
+            f"<td>{d['eval_conf001']['mAP50']:.4f}</td><td>{d['eval_conf025']['mAP50']:.4f}</td>"
             f"<td>{d['eval_conf025']['precision']:.4f}</td><td>{d['eval_conf025']['recall']:.4f}</td>"
+            f"<td>{lat['gpu_ms']:.1f} / {lat['cpu_ms']:.1f}</td>"
             f"<td>{d['file_size_mb']:.1f} MB</td></tr>"
         )
 
+    y11m = s3_dets["yolo11m"]
+    y11s = s3_dets["yolo11s"]
+
     body = f"""
 <div class="report-header">
-  <div class="course-tag">影像識別期末專題總結報告｜FactoryVision Challenge</div>
-  <h1>智慧工廠鋼材表面瑕疵辨識與定位系統 — 期末報告</h1>
-  <p class="author-line">組別：Team21｜隨機種子：42</p>
+  <div class="course-tag">影像識別期末專題總結報告 — FactoryVision Challenge</div>
+  <h1>智慧工廠鋼材表面瑕疵辨識與定位系統期末報告</h1>
+  <p class="author-line">組別：Team21　｜　隨機種子：42　｜　資料切分：Master Split (Train 1,260 / Val 270)</p>
 </div>
 
-<table class="summary-strip">
-  <tr>
-    <td><span class="lbl">Stage 1 最終模型</span><span class="val">{s1_sel_id} (Val F1={s1_sel['best_val']['macro_f1']:.4f})</span></td>
-    <td><span class="lbl">Stage 2 最終模型</span><span class="val">{s2_sel_id} (Robust={s2_sel['robustness']['robust_macro_f1']:.3f})</span></td>
-    <td><span class="lbl">Stage 3 最終模型</span><span class="val">Faster R-CNN (mAP={s3_fm['mAP50']:.4f})</span></td>
-    <td><span class="lbl">資料切分規範</span><span class="val">Master Split / Seed=42</span></td>
-  </tr>
-</table>
-
-<h2>1. Problem &amp; Dataset（問題背景與資料集特性）</h2>
-<p>本專題模擬智慧製造鋼材產線的表面瑕疵檢測問題，系統除了要分辨六類瑕疵（<code>crazing</code> 龜裂、<code>inclusion</code> 夾雜、<code>patches</code> 斑塊、<code>pitted_surface</code> 點蝕、<code>rolled_in_scale</code> 氧化鐵皮壓入、<code>scratches</code> 刮痕），還需進一步標出瑕疵座標，並考量實際工廠的光照變化、模糊、壓縮雜訊與運算成本。</p>
-<ul>
-  <li><b>資料切分與規範</b>：課程提供 <code>FactoryVision_STUDENT_PUBLIC</code>，Classification 與 Detection 共用相同的 Master Split：<b>Train = 1,260</b>（每類 210 張）、<b>Validation = 270</b>（每類 45 張）。所有實驗固定 <code>seed = 42</code>，禁用外部微調權重，Validation 僅用來挑模型與調參。</li>
-  <li><b>三階段分工</b>：<b>Stage 1</b> 先用傳統特徵與自己刻的 CNN 驗證基本方法；<b>Stage 2</b> 系統性比較兩種預訓練骨幹在不同微調策略下的抗干擾表現；<b>Stage 3</b> 則進入 Bounding-Box 偵測，比較單階段與雙階段模型的定位準度與模型複雜度。</li>
-  <li><b>我們觀察到的資料特性（200×200 影像）</b>：統計標註檔後發現六類瑕疵大小落差很大——<code>inclusion</code> 中位寬只有 <code>23 px</code>、<code>scratches</code> 細長、<code>pitted_surface</code> 與 <code>crazing</code> 則常佔滿整張圖；另外全資料集中共有 <b>104 張圖同時存在一種以上的瑕疵</b>，這也是為什麼最後實務上必須走向 Object Detection。</li>
-</ul>
+<h2>1. Problem &amp; Dataset（專題情境與資料規範）</h2>
+<p>本專題模擬智慧製造鋼材產線的表面瑕疵檢測任務。系統除了要判斷鋼板影像屬於哪一類瑕疵（crazing 龜裂、inclusion 夾雜、patches 斑塊、pitted_surface 點蝕、rolled_in_scale 氧化鐵皮壓入、scratches 刮痕），還必須進一步框出每一個瑕疵的具體位置，同時評估模型在產線光照變化、鏡頭模糊、感測器壓縮雜訊以及運算延遲上的工程代價。</p>
+<p>在資料使用與評測規範方面，Classification 與 Object Detection 採用同一份 Master Split，以避免跨階段資料洩漏：公開資料集包含 Train 1,260 張（每類 210 張）與 Validation 270 張（每類 45 張），所有公平比較皆固定 seed = 42，禁用網路上已針對此資料微調的權重，且 Validation 僅用於超參數調整與選模。未公開的 Hidden Test 則由助教統一保管並僅於截止後進行單次離線評測（不可依評測結果重訓或換模），包含 Classification Hidden 270 張（拆為 Stage 1 Benchmark A 90 張，以及 Stage 2 Standard 180 張與三種 Robustness 變體），以及 Detection Hidden 270 張。</p>
+<p>這套專題分為三個階段進行：Stage 1 先以傳統機器學習與從頭訓練的自建 CNN 檢視基礎方法與消融改善；Stage 2 比較不同預訓練架構與微調策略在干擾環境下的泛化力；Stage 3 進入 Object Detection，進一步比較單階段與雙階段檢測器的定位準度與運算成本。實際統計 200×200 標註資料後可以發現，六類瑕疵尺度差異極大——inclusion 中位寬只有 23 px、scratches 呈細長條狀、pitted_surface 與 crazing 則常覆蓋整張影像；更重要的是全資料集中有 104 張圖同時存在一種以上的瑕疵，這使得實務上無法只停留在單標籤分類，必須走向 Object Detection。</p>
 
 <h2>2. Stage 1：Baseline 與 Improved CNN</h2>
-<p>先看傳統方法：將灰階圖縮成 <code>64×64</code> 做標準化與 <code>PCA(0.95)</code>（保留 33 維主成分，解釋 95.03% 變異）後，<code>PCA + KNN</code> 只拿到 Val Macro F1 = <b>{s1_knn['macro_f1']:.4f}</b>，<code>PCA + SVM (RBF)</code> 提升到 <b>{s1_svm['macro_f1']:.4f}</b> 但對細長紋理仍常誤判。接著我們自己設計四層卷積的 <code>SteelDefectCNN</code>（{s1_sel['params']['total_params']:,} 參數，從頭訓練 80 epochs），做 E1–E5 消融實驗。有趣的是 E1–E5 在潔淨驗證集最後都達到 1.0000，因此我們另外做了 ±15°／±20% 亮度對比的偏移診斷（Mild-Shift Probe），才明顯看出 <code>E4 (BN + DataAug)</code> 的抗偏移能力最好（<code>1.0000</code> vs. E1 <code>0.2907</code>）：</p>
+<p>傳統方法部分，我們將灰階影像縮為 64×64 做標準化並套用 PCA(0.95)（保留 33 個主成分，累積解釋 95.03% 變異）後，PCA + KNN（k=5）只得到 Val Macro F1 = {s1_knn['macro_f1']:.4f}，PCA + SVM（RBF）提升至 {s1_svm['macro_f1']:.4f}，但面對細長或點狀紋理仍常誤判。接著我們設計了四層卷積的 SteelDefectCNN（{s1_sel['params']['total_params']:,} 個參數，從頭訓練 80 epochs）進行 E1–E5 消融實驗。由於 E1–E5 在 270 張潔淨驗證集上最終都達到 1.0000，單看 clean F1 無法分辨優劣，我們因此額外做了 ±15° 旋轉與 ±20% 亮度對比的輕微偏移測試（Mild-Shift Probe），結果明確顯示結合 BatchNorm 與資料增強的 E4 穩定度最好（1.0000 對比 E1 的 0.2907），因此選定 E4（權重 1.62 MB）作為 Stage 1 最終模型。</p>
 <table>
   <thead>
-    <tr><th class="left">模型 / 實驗組別</th><th>Val Acc</th><th>Val Macro F1</th><th>Best Val Loss</th><th>Mild-Shift Gen F1</th><th>Final Overfit Gap (F1)</th></tr>
+    <tr><th class="left">模型 / 實驗組別</th><th>Val Acc</th><th>Val Prec</th><th>Val Rec</th><th>Val F1</th><th>Best Loss</th><th>Mild-Shift F1</th><th>Overfit Gap</th></tr>
   </thead>
   <tbody>{''.join(s1_rows)}</tbody>
 </table>
-{img_tag(f1_dir / "fig2_stage1_comparison_bar.png", "圖 1：Stage 1 傳統方法與自建 CNN E1–E5 消融實驗對照。", max_height_px=250)}
+{img_tag(f1_dir / "fig2_stage1_comparison_bar.png", "圖 1：Stage 1 傳統方法與自建 CNN E1–E5 消融實驗對照。", max_height_px=235)}
 
 <h2>3. Stage 2：Transfer Learning 與 Robustness 挑戰</h2>
-<p>我們執行 <b>DenseNet121</b> 與 <b>MobileNetV3-Large</b> 兩架構家族搭配三種策略（<code>Feature Extraction</code>、<code>Partial Fine-tuning</code>、<code>Full Fine-tuning</code>）之 2×3 公平對照，並導入本地合成之 <code>Lighting</code>、<code>Optical Blur</code> 與 <code>Sensor + JPEG</code> 壓力測試評估環境強健性：</p>
+<p>第二階段採用 DenseNet121 與 MobileNetV3-Large 兩個不同家族的預訓練骨幹，搭配 Feature Extraction、Partial Fine-tuning 與 Full Fine-tuning 三種策略進行 2×3 公平比較，並於本地合成 Lighting、Optical Blur 與 Sensor/JPEG 三種干擾來模擬產線惡劣成像條件。</p>
 <table>
   <thead>
-    <tr><th>ID</th><th class="left">Architecture</th><th class="left">Strategy</th><th>Clean F1</th><th>Lighting</th><th>Optical</th><th>Sensor/JPEG</th><th>Local Robust F1</th><th>Size</th></tr>
+    <tr><th>ID</th><th class="left">Architecture</th><th class="left">Strategy</th><th>Params</th><th>Clean F1</th><th>Lighting</th><th>Optical</th><th>Sensor/JPEG</th><th>Robust Avg F1</th><th>Size</th></tr>
   </thead>
   <tbody>{''.join(s2_rows)}</tbody>
 </table>
-{img_tag(f2_dir / "fig2_stage2_robustness_bar.png", "圖 2：Stage 2 六組遷移學習實驗之 Clean 與三項本地 Robustness 測試結果。", max_height_px=275)}
+<p>從實驗可以看出，凍結骨幹（Feature Extraction）在潔淨驗證集雖有 0.9926–1.0000，但碰到壓縮雜訊與模糊時明顯衰退，特別是 DenseNet121 E1 在 Sensor/JPEG 降至 {s2_exps['E1']['robustness']['sensor_compression']['macro_f1']:.4f}。經過全層微調後兩者都有大幅改善，其中 E6（MobileNetV3-Large Full Fine-tuning）不僅拿到最高的本地平均 Robust Macro F1（{s2_sel['robustness']['robust_macro_f1']:.4f}），權重僅 {s2_sel['checkpoint_size_mb']:.2f} MB、參數量只有 DenseNet121 的約六成（4,209,718），且 CPU 推論速度快約 4 倍（{s2_sel['latency']['cpu_ms']:.2f} ms 對比 {s2_exps['E3']['latency']['cpu_ms']:.2f} ms），因此選為 Stage 2 最終分類模型。</p>
+{img_tag(f2_dir / "fig2_stage2_robustness_bar.png", "圖 2：Stage 2 六組遷移學習實驗於潔淨驗證集與三項干擾測試之表現。", max_height_px=245)}
 
 <h2>4. Stage 3：Object Detection 瑕疵定位與工程比較</h2>
-<p>我們於相同切分下訓練並以 Slide-31 Pascal VOC 2010+ 定義統一評估單階段 Anchor-free（<code>YOLO11s</code>、<code>YOLO11m</code>）與雙階段 Anchor-based（<code>Faster R-CNN ResNet50-FPN-v2</code>）檢測器：</p>
+<p>在相同 Master Split 下，我們訓練並以投影片第 31 頁 Pascal VOC 2010+ 定義統一評估單階段 Anchor-free（YOLO11s、YOLO11m）與雙階段 Anchor-based（Faster R-CNN ResNet50-FPN-v2）三種檢測器。由於 VOC mAP@0.5 積分整條 PR 曲線，正式偵測腳本設定 confidence_threshold = {s3['confidence_threshold']} 與 nms_iou_threshold = {s3['nms_iou_threshold']}，讓最終選定的 Faster R-CNN ResNet50-FPN-v2 在驗證集取得最高 mAP@0.5 = {s3_fm['mAP50']:.4f}（而在產線操作門檻 conf = 0.25 下 Precision = {s3_dets[s3_sel_id]['eval_conf025']['precision']:.4f}、Recall = {s3_dets[s3_sel_id]['eval_conf025']['recall']:.4f}）。不過相較於單階段模型，Faster R-CNN 的權重達 {s3['checkpoint_size_mb']:.1f} MB，推論延遲也明顯較高（GPU {s3_fl['gpu_ms']:.1f} ms、CPU {s3_fl['cpu_ms']:.1f} ms）。</p>
 <table>
   <thead>
-    <tr><th class="left">Detector</th><th>mAP@0.5 (c=0.01)</th><th>mAP@0.5 (c=0.25)</th><th>Precision (c=0.25)</th><th>Recall (c=0.25)</th><th>Size</th></tr>
+    <tr><th class="left">Detector</th><th>mAP@0.5 (c=0.01)</th><th>mAP@0.5 (c=0.25)</th><th>Precision (c=0.25)</th><th>Recall (c=0.25)</th><th>延遲 ms (GPU / CPU)</th><th>Size</th></tr>
   </thead>
   <tbody>{''.join(s3_rows)}</tbody>
 </table>
-<p>最終選定 <b>{html.escape(s3['selected_detector'])}</b>（提交設定：<code>confidence_threshold={s3['confidence_threshold']}</code>、<code>nms_iou_threshold={s3['nms_iou_threshold']}</code>），於驗證集達成 <b>mAP@0.5 = {s3_fm['mAP50']:.4f}</b>（操作門檻 <code>conf=0.25</code> 下 Precision = <b>{s3_dets[s3_sel_id]['eval_conf025']['precision']:.4f}</b>、Recall = <b>{s3_dets[s3_sel_id]['eval_conf025']['recall']:.4f}</b>），權重檔案大小為 <b>{s3['checkpoint_size_mb']:.1f} MB</b>。</p>
-{img_tag(f3_dir / "fig1_stage3_detector_comparison.png", "圖 3：Stage 3 三種目標檢測器之逐類 AP@0.5 與整體 mAP@0.5 比較。", max_height_px=265)}
+{img_tag(f3_dir / "fig1_stage3_detector_comparison.png", "圖 3：Stage 3 三種目標檢測器之逐類 AP@0.5 與整體 mAP@0.5 比較。", max_height_px=245)}
 
-<div class="page-break"></div>
+<h2>5. Failure Analysis（跨 Stage 主要錯誤案例與原因）</h2>
+<p>回顧三個階段的錯誤案例，可以歸納出三個主要問題。第一是特徵表現與資料偏移的敏感度：在 Stage 1，PCA + SVM 因空間資訊在降維時被破壞，經常混淆細長或點狀紋理，導致 inclusion（F1 = {s1_svm['per_class']['inclusion']['f1']:.2f}）與 scratches（F1 = {s1_svm['per_class']['scratches']['f1']:.2f}）表現偏低；自建 CNN 雖在潔淨驗證集拿到 1.0000，但未加資料增強的 E1 與 E2 在 ±15° / ±20% 亮度對比偏移下分別跌至 0.2907 與 0.5573，直到 E4 結合 BN 與資料增強後才維持 1.0000 的抗偏移能力。</p>
+<p>第二是背景紋理干擾對凍結淺層特徵的影響：在 Stage 2 中，僅訓練分類頭的 DenseNet121 E1 面對 Sensor/JPEG 壓縮雜訊時 Macro F1 跌到 {s2_exps['E1']['robustness']['sensor_compression']['macro_f1']:.4f}，顯示未微調的 ImageNet 淺層濾波器容易把壓縮偽影誤認成表面瑕疵；改以全層微調搭配強健性增強後，MobileNetV3-Large E6 在 810 張干擾測試影像中僅有 5 筆誤判（Local Robust F1 = {s2_sel['robustness']['robust_macro_f1']:.4f}）。</p>
+<p>第三則是 Stage 3 的空間定位難題、微小目標漏檢與複合瑕疵限制：即使採用 Faster R-CNN R50-FPN-v2，遇到對比微弱且邊界瀰漫的 crazing（AP = {s3_fm['per_class']['crazing']['ap50']:.4f}）與 rolled_in_scale（AP = {s3_fm['per_class']['rolled_in_scale']['ap50']:.4f}）仍常見定位框過大或合併兩個相鄰 GT 框的情況（例如 VAL_0173 的 IoU = 0.4998、VAL_0126 的 IoU = 0.4627）；此外如 VAL_0062（242 px²）與 VAL_0067（308 px²）邊緣微小 inclusion 偶有漏檢，而 VAL_0250 與 VAL_0254 的所謂 False Positive 則反映了部分鋼板細微刮痕原本就未在標註中標出。另一方面，由於全資料集中共有 104 張影像同時帶有兩種以上瑕疵，Stage 1–2 的單標籤分類結構上無法同時輸出多個類別，唯有 Stage 3 檢測器能區分這類複合瑕疵。</p>
+{img_tag(f3_dir / "fig5_stage3_failure_cases.png", "圖 4：Stage 3 代表性 False Positive、False Negative 與 Poor Localization 失效案例視覺化。", max_height_px=420)}
 
-<h2>5. Failure Analysis（跨 Stage 主要錯誤案例與根本成因）</h2>
-<ul>
-  <li><b>1. 跨類別紋理混淆與資料增強消融診斷（Stage 1）</b>：<code>PCA + SVM</code> 在細長或點狀紋理上嚴重失誤，<code>inclusion</code>（F1 = {s1_svm['per_class']['inclusion']['f1']:.2f}）與 <code>scratches</code>（F1 = {s1_svm['per_class']['scratches']['f1']:.2f}）常相互混淆；自建 CNN 雖在潔淨驗證集達 1.0000，但在 ±15° / ±20% 亮度對比偏移診斷中，無增強基準 <code>E1</code> 急劇崩跌至 <b>0.2907</b>、僅加 BN 之 <code>E2</code> 僅 <b>0.5573</b>，直到結合 BN 與資料增強（<code>E4</code>）才維持 <b>1.0000</b> 抗偏移穩定度。</li>
-  <li><b>2. 光照與壓縮雜訊對 Frozen Feature Extraction 的衝擊（Stage 2）</b>：僅訓練分類頭時，預訓練淺層濾波器對鋼材高頻壓縮失真脆弱，<code>DenseNet121 FE (E1)</code> 於 <code>Sensor/JPEG</code> 跌至 <b>{s2_exps['E1']['robustness']['sensor_compression']['macro_f1']:.4f}</b>（Overall Robust = <b>{s2_exps['E1']['robustness']['robust_macro_f1']:.4f}</b>）；經統一 Robustness-Aware 增強與全層微調後，<code>E6 (MobileNetV3-Large Full FT)</code> 達成 Clean <b>{s2_sel['clean_val']['macro_f1']:.4f}</b> 與 Local Robust <b>{s2_sel['robustness']['robust_macro_f1']:.4f}</b>（全測試 810 張僅 5 筆誤判）。</li>
-  <li><b>3. 空間定位難類、小目標漏檢與多標籤結構瓶頸（Stage 3）</b>：即便最強檢測器 <code>Faster R-CNN R50-FPN-v2</code>，於瀰漫低對比之 <code>crazing</code>（AP = <b>{s3_fm['per_class']['crazing']['ap50']:.4f}</b>）與 <code>rolled_in_scale</code>（AP = <b>{s3_fm['per_class']['rolled_in_scale']['ap50']:.4f}</b>）仍常見 Poor Localization（<code>IoU &lt; 0.5</code>），微小型 <code>inclusion</code>（中位寬 23 px）偶發 FN；此外資料集共含 <b>104 張複合瑕疵影像</b>，Stage 1–2 單標籤模型結構上無法輸出第二類別，唯有 Stage 3 檢測器能精準解析複合瑕疵空間分布。</li>
-</ul>
-{img_tag(f3_dir / "fig5_stage3_failure_cases.png", "圖 4：Stage 3 代表性 False Positive / False Negative / Poor Localization 錯誤案例視覺化。", max_height_px=470)}
-
-<h2>6. Deployment Decision（跨階段量化權衡與工廠部署決策）</h2>
+<h2>6. Deployment Decision（跨階段工程權衡與部署評估）</h2>
 <table>
   <thead>
-    <tr><th class="left">候選系統方案</th><th>任務能力</th><th>核心指標 (Val)</th><th>抗干擾性</th><th>模型大小</th><th class="left">產線工程評價</th></tr>
+    <tr><th class="left">候選模型方案</th><th>任務能力</th><th>核心指標 (Val)</th><th>抗干擾性</th><th>模型大小</th><th>推論時間 (GPU / CPU)</th><th class="left">產線工程評估</th></tr>
   </thead>
   <tbody>
     <tr>
-      <td class="left">Traditional: PCA + SVM</td><td>僅單標籤分類</td><td>F1 = {s1_svm['macro_f1']:.4f}</td><td>極低</td><td>&lt; 1 MB</td>
-      <td class="left">僅適合作為極簡基準，精度不足以部署</td>
+      <td class="left">Traditional: PCA + SVM</td><td>單標籤分類</td><td>F1 = {s1_svm['macro_f1']:.4f}</td><td>極低</td><td>&lt; 1 MB</td><td>- / {s1_svm['cpu_ms_per_img']:.2f} ms</td>
+      <td class="left">僅作基準對照，精度不足以部署</td>
     </tr>
     <tr>
-      <td class="left">Stage 1: {s1_sel_id} (From Scratch)</td><td>僅單標籤分類</td><td>F1 = {s1_sel['best_val']['macro_f1']:.4f}</td><td>中低</td><td>{s1_cnn['checkpoint_size_mb']:.2f} MB</td>
-      <td class="left">極輕量架構，適合低成本粗篩，但缺乏空間定位能力</td>
+      <td class="left">Stage 1: {s1_sel_id} (From Scratch)</td><td>單標籤分類</td><td>F1 = {s1_sel['best_val']['macro_f1']:.4f}</td><td>中低</td><td>{s1_cnn['checkpoint_size_mb']:.2f} MB</td><td>{s1_sel['latency']['gpu_ms']:.2f} / {s1_sel['latency']['cpu_ms']:.2f} ms</td>
+      <td class="left">極輕量快速，但無法定位也難應對複合瑕疵</td>
     </tr>
     <tr>
-      <td class="left">Stage 2: {s2_sel_id} (MobileNetV3-L Full FT)</td><td>單標籤分類 + 抗干擾</td><td>Clean={s2_sel['clean_val']['macro_f1']:.4f}<br>Robust={s2_sel['robustness']['robust_macro_f1']:.4f}</td><td><b>極高</b></td><td>{s2_sel['checkpoint_size_mb']:.2f} MB</td>
-      <td class="left">強大抗光照/模糊/壓縮與輕量特性，適合惡劣成像複檢與邊緣機台</td>
+      <td class="left">Stage 2: {s2_sel_id} (MobileNetV3-L Full FT)</td><td>單標籤分類</td><td>Clean = {s2_sel['clean_val']['macro_f1']:.4f}<br>Robust = {s2_sel['robustness']['robust_macro_f1']:.4f}</td><td>高</td><td>{s2_sel['checkpoint_size_mb']:.2f} MB</td><td>{s2_sel['latency']['gpu_ms']:.2f} / {s2_sel['latency']['cpu_ms']:.2f} ms</td>
+      <td class="left">輕量且抗光照、模糊與壓縮干擾，適合無獨顯機台</td>
     </tr>
     <tr>
-      <td class="left">Stage 3 Tier-Fast: YOLO11m</td><td>分類 + 定位 + 多目標</td><td>mAP@0.5 = {s3_dets['yolo11m']['eval_conf001']['mAP50']:.4f}</td><td>中高</td><td>{s3_dets['yolo11m']['file_size_mb']:.1f} MB</td>
-      <td class="left"><b>輕量定位首選</b>：參數與檔案顯著較小，適合資源受限的主產線工位</td>
+      <td class="left">Stage 3: YOLO11m</td><td>分類 + 定位</td><td>mAP@0.5 = {y11m['eval_conf001']['mAP50']:.4f}</td><td>中高</td><td>{y11m['file_size_mb']:.1f} MB</td><td>{y11m['latency']['gpu_ms']:.2f} / {y11m['latency']['cpu_ms']:.2f} ms</td>
+      <td class="left">GPU 達 ~49 FPS、檔案較小，適合主產線即時定位</td>
     </tr>
     <tr class="highlight">
-      <td class="left">Stage 3 Tier-Precision: {html.escape(s3['selected_detector'])}</td><td><b>最高精度定位 + 多目標</b></td><td>mAP@0.5 = <b>{s3_fm['mAP50']:.4f}</b></td><td>高</td><td>{s3['checkpoint_size_mb']:.1f} MB</td>
-      <td class="left"><b>高精品檢首選</b>：<code>crazing</code> 與 <code>rolled_in_scale</code> 表現最佳，適合品管複檢工位</td>
+      <td class="left">Stage 3: {html.escape(s3['selected_detector'])}</td><td>分類 + 定位</td><td>mAP@0.5 = {s3_fm['mAP50']:.4f}</td><td>高</td><td>{s3['checkpoint_size_mb']:.1f} MB</td><td>{s3_fl['gpu_ms']:.2f} / {s3_fl['cpu_ms']:.2f} ms</td>
+      <td class="left">定位召回率最高，但需 GPU 支撐，適合品管複檢站</td>
     </tr>
   </tbody>
 </table>
+<p>從跨階段比較來看，分類模型（Stage 1 E4 與 Stage 2 E6）雖然在 CPU 上都能達到每秒近百張以上的速度，檔案也僅 1.6–16.2 MB，但缺乏空間座標輸出與多瑕疵處理能力；反觀 Object Detection 模型雖能解決「瑕疵在哪裡」和 104 張複合瑕疵問題，運算成本卻顯著上升。Faster R-CNN 雖擁有最高的 mAP@0.5（{s3_fm['mAP50']:.4f}），在 GPU 上單張要 {s3_fl['gpu_ms']:.1f} ms（約 13 FPS）、CPU 更需 {s3_fl['cpu_ms']:.0f} ms（不到 1 FPS），無法直接用在無獨顯或高速產線；而 YOLO11m 在 GPU 上僅需 {y11m['latency']['gpu_ms']:.1f} ms（約 49 FPS）、模型大小也只有 {y11m['file_size_mb']:.1f} MB，在速度與定位準度之間取得較實用的折衷。</p>
 
-<h2>7. Conclusion（最終 FactoryVision 系統部署建議）</h2>
-<div class="note-box">
-  <b>最終系統決策：依照產線工位需求採用「YOLO11m（輕量定位主線）＋ Faster R-CNN R50-FPN-v2（高精複檢站）＋ MobileNetV3-Large E6（惡劣成像備援）」</b>
-  <ol>
-    <li><b>高精確度定位主模型</b>：若目標是最大化偵測準確度與召回率（例如品管站或離線複檢），我會選擇 <b>Stage 3 Faster R-CNN ResNet50-FPN-v2</b>（驗證集 <code>mAP@0.5 = {s3_fm['mAP50']:.4f}</code>，檔案 {s3['checkpoint_size_mb']:.1f} MB），它在難檢的 <code>crazing</code> 與 <code>rolled_in_scale</code> 上表現明顯優於單階段模型，也能處理複合瑕疵影像。</li>
-    <li><b>輕量多目標定位工位</b>：若產線邊緣設備受限於模型容量與記憶體，實務上可採用同實驗證過的 <b>YOLO11m</b>（<code>mAP@0.5 = {s3_dets['yolo11m']['eval_conf001']['mAP50']:.4f}</code>、檔案僅 {s3_dets['yolo11m']['file_size_mb']:.1f} MB）做第一線定位篩檢，有疑似框再送交 Faster R-CNN 複核。</li>
-    <li><b>強干擾環境與低資源分類備援</b>：當鏡頭油霧／強光閃爍嚴重或僅需整張圖分類把關時，改以 <b>Stage 2 E6（MobileNetV3-Large Full Fine-tuning）</b>（僅 <b>{s2_sel['checkpoint_size_mb']:.2f} MB</b>、Local Robust Macro F1 = <b>{s2_sel['robustness']['robust_macro_f1']:.4f}</b>）作為備援；產線告警門檻建議設於 <code>conf = 0.25–0.30</code>，兼顧低誤報與高召回。</li>
-  </ol>
-</div>
+<h2>7. Conclusion（最終 FactoryVision 系統部署決策）</h2>
+<p>綜合三個階段的精度、抗干擾性、模型大小與實測推論延遲，如果實際將系統部署到智慧工廠產線，我不會只靠單一模型硬撐所有工位，而是依工位條件採用以下配置：</p>
+<ol>
+  <li><b>主產線即時定位篩檢（YOLO11m，38.7 MB，GPU 20.5 ms）</b>：在需要兼顧定位與產線節拍的主工位，採用 YOLO11m（驗證集 mAP@0.5 = {y11m['eval_conf001']['mAP50']:.4f}），約 49 FPS 的 GPU 速度與不到 40 MB 的容量足以即時框出單張或多類別瑕疵，警報門檻建議設於 conf = 0.25–0.30。</li>
+  <li><b>品管站高精度複檢（Faster R-CNN ResNet50-FPN-v2，165.5 MB，GPU 75.4 ms）</b>：對於主產線檢出疑似瑕疵、或對漏檢特別敏感的抽檢與離線品管站，改送有 GPU 支援的 Faster R-CNN 複檢（mAP@0.5 = {s3_fm['mAP50']:.4f}、Recall = {s3_dets[s3_sel_id]['eval_conf025']['recall']:.4f}），補足單階段模型在低對比 crazing 與 rolled_in_scale 上的弱項。</li>
+  <li><b>低算力與惡劣成像備援（Stage 2 E6 MobileNetV3-Large Full FT，16.24 MB，CPU 10.6 ms）</b>：若遇到無 GPU 的舊型邊緣機台，或在鏡頭油霧、強光閃爍嚴重時僅需快速做整張板材良窳分類把關，則切換為 Stage 2 E6（Local Robust Macro F1 = {s2_sel['robustness']['robust_macro_f1']:.4f}），能在 CPU 上以近 94 FPS 穩定運作。</li>
+</ol>
 """
     return wrap_doc("Team21 FactoryVision Final Report", body)
 
@@ -966,33 +843,32 @@ def main() -> None:
     s1_cnn = json.loads((ROOT / "workspace_outputs/stage1/cnn_ablation_results.json").read_text(encoding="utf-8"))
     s2 = json.loads((ROOT / "workspace_outputs/stage2/stage2_results.json").read_text(encoding="utf-8"))
     s3 = json.loads((ROOT / "workspace_outputs/stage3/stage3_results.json").read_text(encoding="utf-8"))
-    bench = json.loads((ROOT / "scripts/benchmark_scores.json").read_text(encoding="utf-8"))
 
     html_dir = ROOT / "workspace_outputs" / "final_report" / "html"
 
     if not args.only_final:
         print("[Reports] Building stage1_report.pdf...")
         render_html_to_pdf(
-            build_stage1_report(s1_trad, s1_cnn, bench),
+            build_stage1_report(s1_trad, s1_cnn),
             html_dir / "stage1_report.html",
             ROOT / "Team21_Stage1/stage1_report.pdf",
         )
         print("[Reports] Building stage2_report.pdf...")
         render_html_to_pdf(
-            build_stage2_report(s2, bench),
+            build_stage2_report(s2),
             html_dir / "stage2_report.html",
             ROOT / "Team21_Stage2/stage2_report.pdf",
         )
         print("[Reports] Building stage3_report.pdf...")
         render_html_to_pdf(
-            build_stage3_report(s3, bench),
+            build_stage3_report(s3),
             html_dir / "stage3_report.html",
             ROOT / "Team21_Stage3/stage3_report.pdf",
         )
 
     print("[Reports] Building Team21_Final_Report.pdf...")
     render_html_to_pdf(
-        build_final_report(s1_trad, s1_cnn, s2, s3, bench),
+        build_final_report(s1_trad, s1_cnn, s2, s3),
         html_dir / "Team21_Final_Report.html",
         ROOT / "Team21_Final_Report.pdf",
     )
